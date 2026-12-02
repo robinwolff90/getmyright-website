@@ -1,0 +1,34 @@
+/* Beleg-Upload (Spieler) und Fall-Ansicht (Kanzlei) – ergänzt site.css */
+.fall-schritte{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;padding:0;margin:0 0 1.2rem;counter-reset:s}
+.fall-schritte li{counter-increment:s;padding:.35rem .7rem;border:2px solid var(--linie);border-radius:999px;font-size:.9rem;color:var(--tinte-2)}
+.fall-schritte li::before{content:counter(s) ". "}
+.fall-schritte li[aria-current]{border-color:var(--kobalt);color:var(--kobalt);font-weight:700}
+.fall-schritte li.erledigt{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.beleg-liste{display:grid;gap:.9rem;margin:1rem 0}
+.beleg-karte{border:2px solid var(--linie);border-radius:var(--r);background:var(--papier-hell);padding:1rem}
+.beleg-kopf{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
+.beleg-kopf h3{margin:0;font-size:1.05rem}
+.beleg-aktionen{display:flex;flex-wrap:wrap;gap:.5rem;margin:.7rem 0 .4rem}
+.beleg-aktionen label.btn{cursor:pointer}
+.beleg-aktionen input:focus-visible+label,.beleg-aktionen label:focus-within{outline:3px solid var(--kobalt);outline-offset:2px}
+.beleg-dateien{list-style:none;padding:0;margin:.6rem 0}
+.beleg-dateien li{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.4rem 0;border-top:1px solid var(--linie);overflow-wrap:anywhere}
+.beleg-fortschritt progress{width:100%;height:10px}
+.beleg-vorschau{max-width:100%;max-height:70vh;border:1px solid var(--linie);border-radius:4px;background:#fff;display:block;margin:.5rem 0}
+.qr-box img{width:200px;height:200px;image-rendering:pixelated;background:#fff;padding:8px;border:1px solid var(--linie)}
+.geheim{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;overflow-wrap:anywhere}
+.fall-tabelle td,.fall-tabelle th{vertical-align:top}
+
+/* "Mit Google anmelden" – Standard-Button nach den Google-Branding-Richtlinien (weiß, 1 px Rand, 4 px Radius, farbiges "G", 14/20 px medium).
+ * Hinweis: Google erlaubt für den Text nur "Mit Google anmelden" o. ä.; Farben und Logo nicht verändern. */
+.google-block{display:grid;gap:.5rem;justify-items:start}
+.google-knopf{display:inline-flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;min-height:44px;padding:0 12px;width:100%;max-width:22rem;
+  background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:4px;font:500 14px/20px Roboto,Arial,sans-serif;letter-spacing:.25px;cursor:pointer}
+.google-knopf svg{flex:none;width:18px;height:18px}
+.google-knopf:hover:not(:disabled){background:#f1f1f2}
+.google-knopf:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}
+.google-knopf:disabled{background:rgba(255,255,255,.38);border-color:rgba(31,31,31,.12);color:rgba(31,31,31,.38);cursor:not-allowed}
+.google-knopf:disabled svg{opacity:.38}
+.oder{display:flex;align-items:center;gap:.75rem;color:var(--tinte-2);font-size:.9rem;margin:.2rem 0}
+.oder::before,.oder::after{content:"";flex:1;border-top:1px solid var(--linie)}
+
