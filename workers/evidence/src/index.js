@@ -204,8 +204,10 @@ async function kanzleiName(env, id) {
   return k ? k.name : null;
 }
 async function playerCaseView(env, c) {
+  const antworten = JSON.parse(c.answers || '{}');
   return {
-    id: c.id, status: c.status, antworten: JSON.parse(c.answers), bestaetigt: !!c.confirmed_at,
+    id: c.id, status: c.status, antworten, bestaetigt: !!c.confirmed_at,
+    unvollstaendig: !antworten.anbieter, // Entwurf per Google, fünf Fragen stehen noch aus
     kanzlei: c.status === 'uebernommen' ? await kanzleiName(env, c.claimed_by) : null,
     checkliste: await checklist(env, c.id), belege: await fileList(env, c.id),
   };
@@ -224,6 +226,20 @@ async function spielerFallAnlegen(env, request) {
   await audit(env, 'spieler', id, 'fall_angelegt', id);
   const s = await createSession(env, 'spieler', id, TTL.draft);
   return { fallId: id, sitzung: s.token, gueltigBis: s.expiresAt };
+}
+/** Fünf Fragen nachtragen, wenn das Konto per Google zuerst angelegt wurde. Mit bestätigter E-Mail wird der Entwurf offen. */
+async function spielerAntwortenSpeichern(env, request, caseId) {
+  const s = await getSession(env, request, ['spieler']);
+  const c = await loadCase(env, caseId);
+  if (!canAccessCase(s, c)) fail(403, 'kein_zugriff');
+  if (c.status !== 'entwurf') fail(409, 'fall_nicht_entwurf');
+  const answers = validateAnswers((await readJson(request)).antworten);
+  const t = now();
+  const status = c.email_hash ? 'offen' : 'entwurf';
+  const r = await env.DB.prepare('UPDATE cases SET answers = ?, status = ?, updated_at = ? WHERE id = ? AND status = \'entwurf\'')
+    .bind(JSON.stringify(answers), status, t, caseId).run();
+  if (!r.meta.changes) fail(409, 'fall_nicht_entwurf');
+  return playerCaseView(env, await loadCase(env, caseId));
 }
 async function spielerFaelle(env, request) {
   const s = await getSession(env, request, ['spieler']);
@@ -499,7 +515,8 @@ async function abmelden(env, request) {
  *         3) Seite ruft /abschluss (Ticket + bindung): erst jetzt entsteht die Sitzung. Das Ticket nützt ohne die
  *            bindung im Browser nichts (Schutz vor untergeschobenen Anmeldungen / Login-CSRF).
  * Konto = verifizierte E-Mail: ein Spieler-Konto mit gleicher E-Mail wird verknüpft (kein Doppelkonto).
- * Kanzleien: Google ersetzt nur den E-Mail-Code, die Pflicht-2FA (TOTP / Gerät merken) bleibt. */
+ * Spieler ohne Konto: nach Einwilligung + Turnstile entsteht ein Fall-Entwurf (7-Tage-Löschung, Fragen danach).
+ * Kanzleien: keine Selbstregistrierung per Google; nur bestehende Konten, Pflicht-2FA bleibt. */
 const GOOGLE_ZWECKE = ['spieler_login', 'spieler_bestaetigen', 'kanzlei_login'];
 const BINDUNG_RE = /^[A-Za-z0-9_-]{32,64}$/;
 const jwksQuellen = new Map();
@@ -533,6 +550,8 @@ async function googleStart(env, request) {
     caseId = c.id;
   } else {
     await verifyTurnstile(env, request, b.turnstile);
+    // spieler_login kann ein neues Konto anlegen: dieselbe Einwilligung wie beim Anlegen per E-Mail-Code
+    if (zweck === 'spieler_login' && (b.einwilligung !== true || b.einwilligungVersion !== CONSENT_VERSION)) fail(400, 'einwilligung_fehlt');
   }
   const state = randomToken(32), nonce = randomToken(32), pkce = await pkcePaar(), t = now();
   const sh = await hmacHex(env, 'gstate|' + state);
@@ -604,12 +623,21 @@ async function googleAbschluss(env, request) {
     await audit(env, 'spieler', c.id, 'login_google', c.id);
     return out;
   }
-  // spieler_login: Konto = bestätigte E-Mail, gleiche Sitzung wie beim Magic-Link (verknüpft, kein Doppelkonto)
+  // spieler_login: bestehendes Konto verknüpfen, sonst neuen Fall-Entwurf anlegen (Registrierung per Google)
   const has = await env.DB.prepare('SELECT id FROM cases WHERE email_hash = ? ORDER BY created_at DESC LIMIT 1').bind(row.email_hash).first();
-  if (!has) fail(404, 'kein_fall');
+  if (has) {
+    const s = await createSession(env, 'spieler', 'e:' + row.email_hash, TTL.spieler);
+    await audit(env, 'spieler', has.id, 'login_google', has.id);
+    return { sitzung: s.token, gueltigBis: s.expiresAt, fallId: has.id };
+  }
+  const email = await openText(env, row.email_enc, 'gemail|' + th);
+  const id = crypto.randomUUID(), t = now();
+  await env.DB.prepare('INSERT INTO cases (id, status, answers, consent_version, consent_at, email_hash, email_enc, confirmed_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .bind(id, 'entwurf', '{}', CONSENT_VERSION, t, row.email_hash, await sealText(env, email, 'email|case|' + id), t, t, t).run();
+  await audit(env, 'spieler', id, 'fall_angelegt', id);
+  await audit(env, 'spieler', id, 'login_google', id);
   const s = await createSession(env, 'spieler', 'e:' + row.email_hash, TTL.spieler);
-  await audit(env, 'spieler', has.id, 'login_google', has.id);
-  return { sitzung: s.token, gueltigBis: s.expiresAt };
+  return { sitzung: s.token, gueltigBis: s.expiresAt, fallId: id, neu: true };
 }
 
 /* ---------------- Aufräumen (Cron) ---------------- */
@@ -643,6 +671,7 @@ const ROUTES = [
   ['GET', /^\/api\/spieler\/faelle$/, spielerFaelle],
   ['PUT', new RegExp(`^/api/spieler/fall/${UUID}/belege$`), spielerBelegHochladen],
   ['DELETE', new RegExp(`^/api/spieler/fall/${UUID}/belege/${UUID}$`), spielerBelegLoeschen],
+  ['POST', new RegExp(`^/api/spieler/fall/${UUID}/antworten$`), spielerAntwortenSpeichern],
   ['POST', new RegExp(`^/api/spieler/fall/${UUID}/checkliste$`), spielerChecklisteMarkieren],
   ['POST', new RegExp(`^/api/spieler/fall/${UUID}/bestaetigung$`), spielerBestaetigungAnfordern],
   ['POST', /^\/api\/spieler\/bestaetigen$/, spielerBestaetigen],

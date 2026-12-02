@@ -78,8 +78,10 @@ const A = (m, p, o) => api(w, m, p, o);
 const sql = (q) => JSON.parse(execFileSync(path.join(process.cwd(), 'node_modules/.bin/wrangler'), ['d1', 'execute', 'DB', '--local', '--persist-to', w.state, '--json', '--command', q], { cwd: process.cwd(), stdio: 'pipe', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } }).toString())[0].results;
 
 /** Kompletter Ablauf bis zum Ticket. opt.* steuert, was der Mock-Google liefert. */
-async function googleLauf({ zweck, email, token, bindung = BINDUNG(), verified, claims, signKey, nonceFalsch, googleFehler, vorStart }) {
-  const st = await A('POST', '/api/auth/google/start', { token, body: { zweck, bindung, turnstile: 'x' } });
+async function googleLauf({ zweck, email, token, bindung = BINDUNG(), verified, claims, signKey, nonceFalsch, googleFehler, vorStart, einwilligung = zweck === 'spieler_login', einwilligungVersion = '2026-11-27' }) {
+  const body = { zweck, bindung, turnstile: 'x' };
+  if (einwilligung) { body.einwilligung = true; body.einwilligungVersion = einwilligungVersion; }
+  const st = await A('POST', '/api/auth/google/start', { token, body });
   if (st.status !== 200) return { start: st };
   const u = new URL(st.json.url);
   const q = u.searchParams;
@@ -113,6 +115,10 @@ test('Start: Eingaben streng, URL ohne Secret, nur openid email, PKCE + state + 
   assert.equal((await A('POST', '/api/auth/google/start', { body: { zweck: 'admin', bindung: BINDUNG() } })).status, 400);
   assert.equal((await A('POST', '/api/auth/google/start', { body: { zweck: 'spieler_login', bindung: 'kurz' } })).status, 400);
   assert.equal((await A('POST', '/api/auth/google/start', { body: { zweck: 'spieler_bestaetigen', bindung: BINDUNG() } })).status, 401, 'ohne Entwurfs-Sitzung');
+  let r = await A('POST', '/api/auth/google/start', { body: { zweck: 'spieler_login', bindung: BINDUNG(), turnstile: 'x' } });
+  assert.equal(r.status, 400); assert.equal(r.json.fehler, 'einwilligung_fehlt', 'ohne Einwilligung kein Start (kann ein Konto anlegen)');
+  r = await A('POST', '/api/auth/google/start', { body: { zweck: 'spieler_login', bindung: BINDUNG(), turnstile: 'x', einwilligung: true, einwilligungVersion: '1999-01-01' } });
+  assert.equal(r.json.fehler, 'einwilligung_fehlt');
   const g = await googleLauf({ zweck: 'spieler_login', email: 'niemand@example.de' });
   const q = g.url.searchParams;
   assert.equal(g.url.origin + g.url.pathname, google.base + '/auth');
@@ -125,7 +131,8 @@ test('Start: Eingaben streng, URL ohne Secret, nur openid email, PKCE + state + 
   assert.ok(g.ticket, 'Ticket statt Sitzung in der Rückleitung');
   assert.ok(!g.loc.search && !g.loc.href.includes('sitzung'), 'keine Sitzung in der URL');
   assert.equal(letzterTausch.redirect_uri, q.get('redirect_uri')); assert.equal(letzterTausch.client_secret, CLIENT_SECRET);
-  assert.equal((await abschluss(g)).status, 404, 'Ticket eingelöst (für diese Adresse gibt es noch keinen Fall)');
+  const fertig = await abschluss(g);
+  assert.equal(fertig.status, 200); assert.equal(fertig.json.neu, true, 'Ticket eingelöst, neues Spielerkonto (Entwurf)');
 });
 
 test('Spieler: Fall zuerst, E-Mail per Google bestätigen → Fall offen, Konto = E-Mail, Audit-Eintrag', async () => {
@@ -138,7 +145,7 @@ test('Spieler: Fall zuerst, E-Mail per Google bestätigen → Fall offen, Konto 
   const f = await A('GET', '/api/spieler/faelle', { token: r.json.sitzung });
   assert.equal(f.json.faelle.length, 1); assert.equal(f.json.faelle[0].status, 'offen'); assert.equal(f.json.faelle[0].bestaetigt, true);
   assert.equal((await A('GET', '/api/spieler/faelle', { token: d.sitzung })).status, 401, 'Entwurfs-Sitzung endet');
-  const audit = sql("SELECT actor_kind, actor_id, action, case_id FROM audit WHERE action IN ('login_google','email_bestaetigt') ORDER BY id");
+  const audit = sql("SELECT actor_kind, actor_id, action, case_id FROM audit WHERE case_id = '" + d.fallId + "' AND action IN ('login_google','email_bestaetigt') ORDER BY id");
   assert.deepEqual(audit.map((a) => a.action), ['email_bestaetigt', 'login_google']);
   assert.ok(audit.every((a) => a.actor_id === d.fallId && a.actor_kind === 'spieler'), 'Audit ohne E-Mail, nur Fall-ID');
   // Zwischenstände enthalten keine Klartext-E-Mail und sind nach Gebrauch weg
@@ -166,11 +173,52 @@ test('Spieler: späterer Google-Login verknüpft mit bestehendem Konto (kein Dop
   const g3 = await googleLauf({ zweck: 'spieler_bestaetigen', token: d3.sitzung, email: 'spieler@example.de' });
   const f3 = await A('GET', '/api/spieler/faelle', { token: (await abschluss(g3)).json.sitzung });
   assert.equal(f3.json.faelle.length, 3);
-  assert.equal(sql("SELECT COUNT(DISTINCT email_hash) AS n FROM cases WHERE email_hash IS NOT NULL")[0].n, 1, 'genau ein Konto (eine E-Mail)');
-  // Google-Login ohne vorhandenen Fall: kein Konto aus dem Nichts (Fall zuerst, Konto später)
-  const leer = await googleLauf({ zweck: 'spieler_login', email: 'neu@example.de' });
-  const r0 = await abschluss(leer);
-  assert.equal(r0.status, 404); assert.equal(r0.json.fehler, 'kein_fall');
+  const n = sql("SELECT COUNT(*) AS n FROM cases WHERE email_hash = (SELECT email_hash FROM cases WHERE id = '" + f3.json.faelle[0].id + "')")[0].n;
+  assert.equal(n, 3, 'genau ein Konto für diese E-Mail, drei Fälle');
+});
+
+test('Spieler: Google ohne bestehendes Konto legt einen Fall-Entwurf an, Fragen danach, 7-Tage-Löschung, kein Doppelkonto', async () => {
+  const g = await googleLauf({ zweck: 'spieler_login', email: 'Neu@Example.de' });
+  const r = await abschluss(g);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.neu, true);
+  assert.ok(r.json.sitzung && r.json.fallId);
+  const f = await A('GET', '/api/spieler/faelle', { token: r.json.sitzung });
+  assert.equal(f.status, 200);
+  assert.equal(f.json.faelle.length, 1);
+  const fall = f.json.faelle[0];
+  assert.equal(fall.id, r.json.fallId);
+  assert.equal(fall.status, 'entwurf');
+  assert.equal(fall.bestaetigt, true, 'E-Mail ist durch Google bereits bestätigt');
+  assert.equal(fall.unvollstaendig, true);
+  assert.ok(!fall.antworten || !fall.antworten.anbieter);
+  // Ohne Einwilligung ginge der Start nicht – oben geprüft. Entwurf ist für Kanzleien unsichtbar.
+  const offen = sql("SELECT id FROM cases WHERE status = 'offen' AND id = '" + fall.id + "'");
+  assert.equal(offen.length, 0);
+  // Fragen nachtragen → Fall wird offen
+  let a = await A('POST', `/api/spieler/fall/${fall.id}/antworten`, { token: r.json.sitzung, body: { antworten: { anbieter: 'X' } } });
+  assert.equal(a.status, 400, 'unvollständige Antworten werden abgelehnt');
+  a = await A('POST', `/api/spieler/fall/${fall.id}/antworten`, { token: r.json.sitzung, body: { antworten: ANTWORTEN } });
+  assert.equal(a.status, 200, JSON.stringify(a.json));
+  assert.equal(a.json.status, 'offen'); assert.equal(a.json.unvollstaendig, false); assert.equal(a.json.antworten.anbieter, 'Beispiel-Casino');
+  a = await A('POST', `/api/spieler/fall/${fall.id}/antworten`, { token: r.json.sitzung, body: { antworten: ANTWORTEN } });
+  assert.equal(a.status, 409); assert.equal(a.json.fehler, 'fall_nicht_entwurf');
+  // Zweiter Google-Login: gleiches Konto, kein zweiter Entwurf
+  const g2 = await googleLauf({ zweck: 'spieler_login', email: 'neu@example.de' });
+  const r2 = await abschluss(g2);
+  assert.equal(r2.status, 200); assert.ok(!r2.json.neu);
+  const f2 = await A('GET', '/api/spieler/faelle', { token: r2.json.sitzung });
+  assert.equal(f2.json.faelle.length, 1); assert.equal(f2.json.faelle[0].id, fall.id); assert.equal(f2.json.faelle[0].status, 'offen');
+  // 7-Tage-Löschung: der Cron löscht jeden Status-entwurf älter als 7 Tage (wie beim Magic-Link-Pfad). Ein unvollständiger Google-Entwurf fällt darunter.
+  const g3 = await googleLauf({ zweck: 'spieler_login', email: 'entwurf-alt@example.de' });
+  const r3 = await abschluss(g3);
+  assert.equal(r3.json.neu, true);
+  const alt = Date.now() - 8 * 24 * 60 * 60 * 1000;
+  sql("UPDATE cases SET created_at = " + alt + " WHERE id = '" + r3.json.fallId + "'");
+  const faellig = sql("SELECT id FROM cases WHERE status = 'entwurf' AND created_at < " + (Date.now() - 7 * 24 * 60 * 60 * 1000) + " AND id = '" + r3.json.fallId + "'");
+  assert.equal(faellig.length, 1, 'unvollständiger Google-Entwurf ist nach 7 Tagen vom bestehenden Cron betroffen');
+  const audit = sql("SELECT action FROM audit WHERE case_id = '" + fall.id + "' ORDER BY id");
+  assert.deepEqual(audit.map((x) => x.action).slice(0, 2), ['fall_angelegt', 'login_google']);
 });
 
 test('Sicherheit: Ticket nur einmal, nur mit Bindung des Browsers, state nur einmal', async () => {
@@ -201,7 +249,7 @@ test('Sicherheit: unbestätigte E-Mail, falsche nonce, fremde Signatur, falscher
   assert.equal(await fehler({ googleFehler: 'server_error' }), 'google_fehlgeschlagen');
   // Falscher Code-Verifier (PKCE): Mock-Google lehnt ab → kein Ticket
   const vorher = sql("SELECT COUNT(*) AS n FROM sessions WHERE kind='spieler' AND subject LIKE 'e:%'")[0].n;
-  const st = await A('POST', '/api/auth/google/start', { body: { zweck: 'spieler_login', bindung: BINDUNG(), turnstile: 'x' } });
+  const st = await A('POST', '/api/auth/google/start', { body: { zweck: 'spieler_login', bindung: BINDUNG(), turnstile: 'x', einwilligung: true, einwilligungVersion: '2026-11-27' } });
   const q = new URL(st.json.url).searchParams;
   codes.set('pkce-test', { email: 'spieler@example.de', challenge: 'A'.repeat(43), nonce: q.get('nonce'), redirectUri: q.get('redirect_uri') });
   const r = await fetch(`${w.base}/api/auth/google/callback?state=${q.get('state')}&code=pkce-test`, { redirect: 'manual' });
@@ -243,8 +291,16 @@ test('Kanzlei: Google ersetzt nur den E-Mail-Code, Pflicht-2FA bleibt; Gerät me
   assert.equal(audit.length, 4, 'jeder Google-Login (erfolgreiche Identität) ist protokolliert');
 });
 
-test('Kanzlei-Mail über den Spieler-Zweck ergibt keinen Kanzlei-Zugang', async () => {
+test('Kanzlei-Mail über den Spieler-Zweck ergibt keinen Kanzlei-Zugang, keine Selbstregistrierung als Kanzlei', async () => {
   const g = await googleLauf({ zweck: 'spieler_login', email: 'alpha@example.de' });
   const r = await abschluss(g);
-  assert.equal(r.status, 404); assert.ok(!r.json.sitzung && !r.json.zwischen);
+  assert.equal(r.status, 200);
+  assert.ok(r.json.sitzung && r.json.neu, 'als Spieler-Entwurf möglich, aber nicht als Kanzlei');
+  assert.ok(!r.json.zwischen && !r.json.kanzlei);
+  assert.equal((await A('GET', '/api/kanzlei/faelle', { token: r.json.sitzung })).status, 401);
+  // Unbekannte Adresse über den Kanzlei-Zweck: kein Konto, kein Zugang
+  const g2 = await googleLauf({ zweck: 'kanzlei_login', email: 'neue-kanzlei@example.de' });
+  const r2 = await abschluss(g2);
+  assert.equal(r2.status, 403); assert.ok(!r2.json.sitzung && !r2.json.zwischen);
+  assert.equal(sql("SELECT COUNT(*) AS n FROM kanzleien").length ? sql("SELECT COUNT(*) AS n FROM kanzleien")[0].n : -1, 1, 'keine neue Kanzlei angelegt');
 });

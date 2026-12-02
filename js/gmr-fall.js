@@ -26,8 +26,15 @@
   function $$(s, w) { return Array.prototype.slice.call((w || d).querySelectorAll(s)); }
   var fehlerBox = $('[data-fall-fehler]');
   function fehler(text) { fehlerBox.textContent = text; fehlerBox.hidden = !text; if (text) fehlerBox.scrollIntoView({ block: 'nearest' }); }
+  var hinweisBox = $('[data-fall-hinweis]');
+  function hinweis(text) { if (!hinweisBox) return; hinweisBox.textContent = text || ''; hinweisBox.hidden = !text; }
+  function zeigeFall(f) {
+    if (f.unvollstaendig) { zeige(1); if (!hinweisBox || hinweisBox.hidden) hinweis('Dein Konto ist angelegt. Bitte beantworte noch die fünf Fragen.'); }
+    else if (f.bestaetigt) zeige(5);
+    else zeige(3);
+  }
   function zeige(n) {
-    fehler('');
+    fehler(''); if (n !== 1) hinweis('');
     $$('[data-schritt]').forEach(function (el) { el.hidden = el.getAttribute('data-schritt') !== String(n); });
     $$('[data-schritt-anzeige]').forEach(function (el) {
       var k = Number(el.getAttribute('data-schritt-anzeige'));
@@ -71,6 +78,13 @@
     if (!a.von || !a.bis || a.von > a.bis) return fehler(A.meldung('zeitraum_ungueltig'));
     if (!a.verlust) return fehler(A.meldung('verlust_ungueltig'));
     if (!a.bundesland) return fehler(A.meldung('bundesland_ungueltig'));
+    if (aktuellerFall && aktuellerFall.unvollstaendig) {
+      var btn = this; beschaeftigt(btn, true);
+      return A.anfrage('POST', '/api/spieler/fall/' + zustand.fallId + '/antworten', { sitzung: zustand.sitzung, json: { antworten: a } })
+        .then(ladeFall).then(function (f) { hinweis(''); zeigeFall(f); })
+        .catch(function (e) { fehler(A.meldung(e.code)); })
+        .then(function () { beschaeftigt(btn, false); });
+    }
     zeige(2);
   });
   $('[data-zurueck="1"]').addEventListener('click', function () { zeige(1); });
@@ -217,27 +231,29 @@
     A.anfrage('POST', '/api/abmelden', { sitzung: zustand.sitzung }).catch(function () { /* egal */ }).then(function () { zustand = {}; speichere(); location.reload(); });
   });
 
-  /* Mit Google anmelden: (a) am Ende des Falls die E-Mail bestätigen, (b) später anmelden. Konto = verifizierte Google-E-Mail. */
+  /* Mit Google fortfahren: (a) E-Mail am Ende des Falls bestätigen, (b) anmelden oder neues Konto (Fall-Entwurf) anlegen. */
   $('[data-google-bestaetigen]').addEventListener('click', function () {
     var btn = this; beschaeftigt(btn, true, 'Weiter zu Google …');
     A.googleStart('spieler_bestaetigen', { sitzung: zustand.sitzung })
       .catch(function (e) { fehler(A.meldung(e.code)); beschaeftigt(btn, false); });
   });
   $('[data-google-login]').addEventListener('click', function () {
-    var btn = this; beschaeftigt(btn, true, 'Weiter zu Google …');
+    var btn = this, st = $('[data-login-status]');
+    if (!$('#l-einwilligung').checked) { st.textContent = A.meldung('einwilligung_fehlt'); return; }
+    beschaeftigt(btn, true, 'Weiter zu Google …'); st.textContent = '';
     A.turnstileStart($('[data-turnstile]'));
-    A.turnstileToken().then(function (tok) { return A.googleStart('spieler_login', { turnstile: tok }); })
-      .catch(function (e) { A.turnstileReset(); $('[data-login-status]').textContent = A.meldung(e.code); beschaeftigt(btn, false); });
+    A.turnstileToken().then(function (tok) {
+      return A.googleStart('spieler_login', { turnstile: tok, einwilligung: true, einwilligungVersion: A.EINWILLIGUNG_VERSION });
+    }).catch(function (e) { A.turnstileReset(); st.textContent = A.meldung(e.code); beschaeftigt(btn, false); });
   });
   function googleFertig(rk) {
     var weiter = rk.fehler ? Promise.reject({ code: rk.fehler }) : A.googleAbschluss(rk).then(function (r) {
       zustand = { fallId: r.fallId, sitzung: r.sitzung }; speichere();
-      return ladeFall();
-    }).then(function () { zeige(5); });
+      return ladeFall().then(function (f) { if (r.neu) hinweis('Dein Konto ist angelegt. Bitte beantworte noch die fünf Fragen.'); zeigeFall(f); });
+    });
     return weiter.catch(function (e) {
       var text = A.meldung(e.code);
-      // Entwurf noch da? Dann zurück zum E-Mail-Schritt, sonst an den Anfang
-      var zurueck = zustand.sitzung ? ladeFall().then(function (f) { zeige(f.bestaetigt ? 5 : 4); }) : Promise.reject();
+      var zurueck = zustand.sitzung ? ladeFall().then(function (f) { zeigeFall(f); }) : Promise.reject();
       return zurueck.catch(function () { zeige(1); }).then(function () { fehler(text); });
     });
   }
@@ -252,7 +268,7 @@
     var daten = { email: h.get('e'), link: h.get('link') };
     (h.get('z') === 'spieler_login' ? login(daten) : bestaetige(daten)).catch(function (e) { zeige(1); fehler(A.meldung(e.code)); });
   } else if (zustand.sitzung) {
-    ladeFall().then(function (f) { zeige(f.bestaetigt ? 5 : 3); }).catch(function () { zustand = {}; speichere(); zeige(1); });
+    ladeFall().then(zeigeFall).catch(function () { zustand = {}; speichere(); zeige(1); });
   } else {
     zeige(1);
   }

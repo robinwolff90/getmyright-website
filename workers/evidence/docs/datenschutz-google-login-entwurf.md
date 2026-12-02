@@ -13,7 +13,7 @@ serverseitig und fragt nur die E-Mail-Adresse ab. Der Abschnitt muss deshalb ers
 
 ### Zweck 6: Optionale Anmeldung mit Google („Mit Google anmelden“)
 
-**Worum geht es?** Sie können sich bei GetMyRight statt mit einem Code per E-Mail auch mit Ihrem Google-Konto anmelden. Das ist freiwillig. Alle Funktionen sind
+**Worum geht es?** Sie können sich bei GetMyRight statt mit einem Code per E-Mail auch mit Ihrem Google-Konto anmelden oder – als Spielerin oder Spieler – ein neues Konto anlegen. Das ist freiwillig. Alle Funktionen sind
 auch ohne Google nutzbar (E-Mail-Code bzw. Link).
 
 **Anbieter:** Die Anmeldung wird von Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland („Google“) bereitgestellt. Google ist für die Verarbeitung auf
@@ -30,7 +30,8 @@ seinen eigenen Seiten (Anmeldung bei Google, Kontoauswahl) eigener Verantwortlic
   über den Anmeldezeitpunkt (ohne E-Mail-Adresse, nur mit Fall- bzw. Kanzlei-Kennung) und kurzlebige technische Zwischenwerte (Sicherheitswerte der Anmeldung, höchstens 10 Minuten; Einmal-Ticket, höchstens 2 Minuten).
   Die technische Kennung Ihres Google-Kontos und die Zugangs-Token von Google speichern wir nicht.
 - Hat bereits ein Fall oder Konto mit derselben E-Mail-Adresse bestanden, wird die Anmeldung damit verknüpft. Es entsteht kein zweites Konto.
-- **Kanzleien:** Die Anmeldung mit Google ersetzt nur den E-Mail-Code. Die Zwei-Faktor-Anmeldung (Authenticator-App) bleibt für Kanzleien Pflicht.
+- **Spielerinnen und Spieler ohne bestehendes Konto:** Wenn Sie mit Google fortfahren und zu dieser bestätigten E-Mail-Adresse noch kein Konto besteht, legen wir unmittelbar ein Spielerkonto an (einen Fall-Entwurf). Dafür holen wir vor der Weiterleitung zu Google Ihre Einwilligung ein (dieselbe Einwilligung wie beim Anlegen eines Falls per E-Mail-Code, einschließlich Angaben zum Spielverhalten, Art. 9 Abs. 2 lit. a DSGVO). Die fünf Fragen zu Ihrem Anliegen tragen Sie anschließend in Ihrem Fall nach. Einen angefangenen Entwurf ohne fertige Angaben löschen wir nach 7 Tagen automatisch. Erst mit den vollständigen Angaben wird der Fall für Partnerkanzleien sichtbar.
+- **Kanzleien:** Es gibt keine Selbstregistrierung per Google. Die Anmeldung mit Google steht nur bereits freigeschalteten Partnerkanzleien offen und ersetzt nur den E-Mail-Code. Die Zwei-Faktor-Anmeldung (Authenticator-App) bleibt für Kanzleien Pflicht.
 
 **Welche Daten Google erhält:** Beim Anmelden verarbeitet Google Ihre IP-Adresse, Geräte- und Browserdaten sowie die Information, dass Sie sich bei GetMyRight (getmyright.de) anmelden. Google kann dabei
 Cookies auf eigenen Seiten setzen und die Anmeldung nach eigenen Bedingungen auswerten. Darauf haben wir keinen Einfluss.
@@ -47,7 +48,7 @@ GetMyRight selbst übermittelt bei dieser Anmeldung keine weiteren Daten an Goog
 
 **Speicherdauer:** Zwischenwerte der Anmeldung werden nach Gebrauch, spätestens nach 10 Minuten bzw. 2 Minuten gelöscht. Im Übrigen gelten die Fristen aus „Speicherdauer und Löschfristen“.
 
-**Pflicht zur Bereitstellung:** Die Anmeldung mit Google ist nicht erforderlich. Ohne sie können Sie sich per E-Mail-Code anmelden.
+**Pflicht zur Bereitstellung:** Die Anmeldung oder Kontoanlage mit Google ist nicht erforderlich. Ohne sie können Sie sich per E-Mail-Code anmelden bzw. einen Fall zuerst anlegen und die E-Mail später bestätigen.
 
 ---
 

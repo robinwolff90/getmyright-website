@@ -55,7 +55,8 @@ deaktiviert, solange `evidenceEndpoint` in `/js/gmr-config.js` leer ist („Noch
 
 ### Ablauf (Authorization-Code-Flow mit PKCE, serverseitig)
 
-1. Browser → `POST /api/auth/google/start` `{ zweck, bindung, turnstile }`. `zweck` = `spieler_login` | `spieler_bestaetigen` | `kanzlei_login`.
+1. Browser → `POST /api/auth/google/start` `{ zweck, bindung, turnstile, einwilligung? }`. `zweck` = `spieler_login` | `spieler_bestaetigen` | `kanzlei_login`.
+   Bei `spieler_login` sind Einwilligung (gleiche Checkbox wie beim Fall-Anlegen) und Turnstile Pflicht, weil dabei ein neues Konto entstehen kann.
    `bindung` ist ein zufälliger Wert, der nur im Browser (`sessionStorage`) bleibt. Der Worker legt `state`, `nonce` und den PKCE-Verifier
    verschlüsselt in D1 ab (10 Minuten, einmalig) und antwortet mit der Google-URL (`scope=openid email`, `code_challenge_method=S256`, `prompt=select_account`).
 2. Google → `GET /api/auth/google/callback?code&state`: `state` wird geprüft und sofort gelöscht, der Code wird serverseitig mit Client-Secret und
@@ -68,10 +69,12 @@ deaktiviert, solange `evidenceEndpoint` in `/js/gmr-config.js` leer ist („Noch
 ### Konten und Rollen
 
 - **Konto = verifizierte E-Mail.** Spieler-Sitzungen laufen wie beim Magic-Link über `e:<HMAC der E-Mail>`: Ein bestehendes Konto mit gleicher E-Mail wird
-  automatisch verknüpft, es entsteht kein Doppelkonto (Test: drei Fälle, ein Konto). Google-Login ohne vorhandenen Fall legt kein Konto an (`kein_fall`).
-- **Spieler:** Google-Login reicht. Zweck `spieler_bestaetigen` ersetzt am Ende des Falls den E-Mail-Code (Entwurfs-Sitzung weist den Fall nach).
-- **Kanzleien:** Google ersetzt nur den E-Mail-Code. Danach folgt wie bisher die **Pflicht-2FA** (TOTP-Einrichtung bzw. TOTP-Code; ein gültiges „Gerät 30 Tage merken“-Token
-  überspringt wie bisher nur den TOTP-Schritt). Unbekannte Kanzlei-Adressen kommen nicht herein.
+  automatisch verknüpft, es entsteht kein Doppelkonto.
+- **Spieler:** Google-Login reicht. Zweck `spieler_login` **legt bei unbekannter, von Google bestätigter E-Mail ein neues Konto an** (Fall-Entwurf ohne die fünf Fragen,
+  E-Mail bereits bestätigt, Status `entwurf`). Der Spieler landet in seinem Fall und trägt die Fragen nach (`POST /api/spieler/fall/:id/antworten`); erst dann wird der Fall `offen`.
+  Entwürfe ohne fertige Angaben löscht der Cron nach 7 Tagen (wie beim Anlegen per E-Mail-Code). Zweck `spieler_bestaetigen` ersetzt am Ende eines schon angelegten Falls den E-Mail-Code.
+- **Kanzleien:** keine Selbstregistrierung per Google. Google ersetzt nur den E-Mail-Code bestehender, freigeschalteter Kanzleien. Danach folgt wie bisher die **Pflicht-2FA**
+  (TOTP-Einrichtung bzw. TOTP-Code; ein gültiges „Gerät 30 Tage merken“-Token überspringt wie bisher nur den TOTP-Schritt). Unbekannte Kanzlei-Adressen kommen nicht herein.
 - **Audit-Log:** `login_google` (Spieler: Fall-ID, Kanzlei: Kanzlei-ID, nie die E-Mail).
 - **Rate-Limit:** `RL_AUTH` wie beim Magic-Link (Start, Rückleitung, Abschluss). Turnstile (unsichtbar) beim Start der Login-Zwecke.
 - Google-Adressen für Tests (`GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_JWKS_URL`) werden nur bei Aufrufen über `localhost`/`127.0.0.1` beachtet.

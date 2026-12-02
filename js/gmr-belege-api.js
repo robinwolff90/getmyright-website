@@ -112,7 +112,9 @@
     var raw = new Uint8Array(24); (global.crypto || global.msCrypto).getRandomValues(raw);
     var bindung = btoa(String.fromCharCode.apply(null, raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     try { sessionStorage.setItem(BINDUNG, bindung); } catch (e) { var f = new Error('google_fehlgeschlagen'); f.code = 'google_fehlgeschlagen'; return Promise.reject(f); }
-    return anfrage('POST', '/api/auth/google/start', { sitzung: opt.sitzung, json: { zweck: zweck, bindung: bindung, turnstile: opt.turnstile } })
+    var body = { zweck: zweck, bindung: bindung, turnstile: opt.turnstile };
+    if (opt.einwilligung) { body.einwilligung = true; body.einwilligungVersion = opt.einwilligungVersion || '2026-11-27'; }
+    return anfrage('POST', '/api/auth/google/start', { sitzung: opt.sitzung, json: body })
       .then(function (r) { global.location.assign(r.url); });
   }
   /** Rückkehr von Google (#z=google&ticket=… oder &fehler=…): räumt die Adresszeile auf. null = kein Google-Rücksprung. */

@@ -12,6 +12,16 @@ def ok(c, t):
     print(('OK   ' if c else 'FAIL ') + t)
     if not c: fails += 1
 def mock(email, verified=True): urllib.request.urlopen(f'{MOCK}/_set?email={email}&verified={1 if verified else 0}').read()
+def oeffne_login(pg):
+    det = pg.locator('[data-login-bereich] details')
+    if not det.evaluate('e => e.open'):
+        pg.locator('[data-login-bereich] summary').click()
+
+def google_login(pg):
+    oeffne_login(pg)
+    pg.check('#l-einwilligung')
+    pg.click('[data-google-login]')
+
 def totp(secret, offset=0):
     s = secret.replace(' ', ''); key = base64.b32decode(s + '=' * (-len(s) % 8)); ctr = int(time.time() // 30) + offset
     h = hmac.new(key, struct.pack('>Q', ctr), hashlib.sha1).digest(); o = h[19] & 15
@@ -27,10 +37,12 @@ with sync_playwright() as p:
         ok(pg.locator('[data-fall-inaktiv]').is_visible() and 'Noch nicht freigeschaltet' in pg.inner_text('[data-fall-inaktiv]'), f'[{name}] Spieler: "Noch nicht freigeschaltet" sichtbar')
         pg.locator('[data-login-bereich] summary').click()
         btn = pg.locator('[data-google-login]')
-        ok(btn.is_visible() and btn.inner_text().strip() == 'Mit Google anmelden', f'[{name}] Spieler-Login: Button "Mit Google anmelden" sichtbar')
+        ok(btn.is_visible() and btn.inner_text().strip() == 'Mit Google fortfahren', f'[{name}] Spieler-Login: Button "Mit Google fortfahren" sichtbar')
         ok(btn.is_disabled(), f'[{name}] Spieler-Login: Button deaktiviert, solange Backend leer')
-        ok(pg.locator('[data-google-bestaetigen]').count() == 1 and pg.locator('[data-google-bestaetigen]').is_disabled(), f'[{name}] Schritt 4: Google-Button vorhanden und deaktiviert')
-        ok(pg.locator('[data-login-bereich] .google-block .small').inner_text().startswith('Du meldest dich'), f'[{name}] Spielertext in Du-Form')
+        ok(pg.locator('#l-einwilligung').count() == 1, f'[{name}] Spieler-Login: Einwilligungs-Checkbox vor dem Button')
+        ok(pg.locator('[data-google-bestaetigen]').count() == 1 and pg.locator('[data-google-bestaetigen]').is_disabled() and 'Mit Google fortfahren' in pg.locator('[data-google-bestaetigen]').inner_text(), f'[{name}] Schritt 4: Google-Button vorhanden und deaktiviert')
+        box = pg.locator('[data-login-bereich] .google-block')
+        ok('legen wir ein Konto' in box.inner_text() and '7 Tagen' in box.inner_text() and ' Sie ' not in box.inner_text(), f'[{name}] Spielertext: Kontoanlage, 7 Tage, Du-Form')
         stil = btn.evaluate('e=>{const s=getComputedStyle(e);return [s.borderTopColor,s.borderTopLeftRadius,s.fontSize,s.fontWeight]}')
         ok(stil[1] == '4px' and stil[2] == '14px' and stil[3] in ('500', '600'), f'[{name}] Google-Standardstil (Radius 4 px, 14 px): {stil}')
         ok(btn.locator('svg path').count() == 4, f'[{name}] farbiges Google-"G" (4 Pfade)')
@@ -64,20 +76,27 @@ with sync_playwright() as p:
         ok('#' not in pg.url and 'ticket' not in pg.url, f'[{name}] Ticket nicht in der Adresszeile ({pg.url})')
         ok('sitzung' in pg.evaluate('localStorage.getItem("gmr-fall")'), f'[{name}] Sitzung gespeichert')
         pg.click('[data-abmelden]'); pg.wait_for_selector('[data-schritt="1"]:not([hidden])')
-        pg.locator('[data-login-bereich] summary').click(); pg.click('[data-google-login]')
+        oeffne_login(pg)
+        pg.click('[data-google-login]')
+        ok('Einwilligung' in pg.inner_text('[data-login-status]'), f'[{name}] ohne Einwilligung startet Google-Login nicht')
+        google_login(pg)
         pg.wait_for_selector('[data-schritt="5"]:not([hidden])', timeout=30000)
         ok('Ihr Fall ist eingereicht' in pg.inner_text('[data-status-text]'), f'[{name}] Spieler: späterer Google-Login zeigt denselben Fall')
         pg.screenshot(path=f'google-spieler-fertig-{name}.png', full_page=True)
         # Unbestätigte Google-Adresse → verständliche Fehlermeldung, nicht angemeldet
         pg.click('[data-abmelden]'); pg.wait_for_selector('[data-schritt="1"]:not([hidden])'); mock(f'{name}-spieler@example.de', False)
-        pg.locator('[data-login-bereich] summary').click(); pg.click('[data-google-login]')
+        google_login(pg)
         expect(pg.locator('[data-fall-fehler]')).to_contain_text('nicht bestätigt', timeout=30000)
         ok(pg.locator('[data-schritt="5"]').is_hidden(), f'[{name}] unbestätigte Google-Adresse: Fehlermeldung, kein Login')
-        # Google-Adresse ohne Fall → klare Meldung
+        # Neue Google-Adresse: Konto + Entwurf, fünf Fragen, dann Fall eingereicht
         mock(f'{name}-neu@example.de')
-        pg.locator('[data-login-bereich] summary').click(); pg.click('[data-google-login]')
-        expect(pg.locator('[data-fall-fehler]')).to_contain_text('gehört noch kein Fall', timeout=30000)
-        ok(True, f'[{name}] Google-Adresse ohne Fall: Hinweis, zuerst Fall anlegen')
+        google_login(pg)
+        pg.wait_for_selector('[data-fall-hinweis]:not([hidden])', timeout=30000)
+        ok('Dein Konto ist angelegt' in pg.inner_text('[data-fall-hinweis]') and pg.locator('[data-schritt="1"]:not([hidden])').count() == 1, f'[{name}] neue Google-Adresse: Konto angelegt, fünf Fragen')
+        pg.fill('#f-anbieter', 'Beispiel-Casino'); pg.select_option('#f-spielart', 'online-casino'); pg.select_option('#f-von', '2019'); pg.select_option('#f-bis', '2022')
+        pg.select_option('#f-verlust', '10000-25000'); pg.select_option('#f-land', 'NW'); pg.click('[data-weiter="1"]')
+        pg.wait_for_selector('[data-schritt="5"]:not([hidden])', timeout=30000)
+        ok('Ihr Fall ist eingereicht' in pg.inner_text('[data-status-text]'), f'[{name}] nach den Fragen ist der neue Fall eingereicht (E-Mail schon bestätigt)')
         ok(not fehler, f'[{name}] keine JS-Fehler ({fehler})')
         ctx.close()
 
