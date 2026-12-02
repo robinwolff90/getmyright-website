@@ -9,6 +9,9 @@ ALLOWED_ORIGINS = "https://getmyright.de,https://www.getmyright.de"
 SITE_URL = "https://getmyright.de"
 MAIL_FROM = "info@getmyright.de"
 MAIL_MODE = "brevo"
+# "Mit Google anmelden": Rückleitungs-Adresse, muss exakt in der Google Cloud Console eingetragen sein (README, Abschnitt Google).
+# Leer = <Worker-Adresse>/api/auth/google/callback. Ohne GOOGLE_CLIENT_ID/-SECRET (Secrets) bleibt der Google-Login aus.
+GOOGLE_REDIRECT_URI = ""
 
 # Dateispeicher: R2 mit Zuständigkeit EU (Daten bleiben in der EU, nicht öffentlich, kein r2.dev-Link).
 # Anlage: npx wrangler r2 bucket create gmr-belege --jurisdiction eu
@@ -43,4 +46,4 @@ namespace_id = "1202"
 [triggers]
 crons = ["17 3 * * *"]
 
-# Secrets (nie ins Repo): MASTER_KEY, HMAC_KEY, TURNSTILE_SECRET, BREVO_API_KEY
+# Secrets (nie ins Repo): MASTER_KEY, HMAC_KEY, TURNSTILE_SECRET, BREVO_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET

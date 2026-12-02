@@ -95,3 +95,25 @@ CREATE TABLE IF NOT EXISTS audit (
   file_id TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_audit_case ON audit(case_id);
+
+-- "Mit Google anmelden": kurzlebige Zwischenstände, nie die E-Mail im Klartext, keine Google-Token.
+CREATE TABLE IF NOT EXISTS oauth_states (   -- ein Eintrag pro Anmeldeversuch, wird beim Rücksprung gelöscht (einmalig)
+  state_hash TEXT PRIMARY KEY,         -- HMAC des state-Werts
+  nonce_enc TEXT NOT NULL,             -- erwartete nonce (verschlüsselt)
+  verifier_enc TEXT NOT NULL,          -- PKCE-code_verifier (verschlüsselt)
+  bindung_hash TEXT NOT NULL,          -- HMAC der im Browser erzeugten Bindung (Login-CSRF-Schutz)
+  purpose TEXT NOT NULL,               -- spieler_login | spieler_bestaetigen | kanzlei_login
+  case_id TEXT,                        -- nur bei spieler_bestaetigen (Entwurf)
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS oauth_tickets (  -- Einmal-Ticket nach erfolgreicher Prüfung, 2 Minuten gültig
+  ticket_hash TEXT PRIMARY KEY,
+  purpose TEXT NOT NULL,
+  email_hash TEXT NOT NULL,
+  email_enc TEXT,                      -- nur für spieler_bestaetigen nötig, verschlüsselt
+  case_id TEXT,
+  bindung_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);

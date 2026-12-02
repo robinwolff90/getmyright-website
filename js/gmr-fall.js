@@ -217,9 +217,37 @@
     A.anfrage('POST', '/api/abmelden', { sitzung: zustand.sitzung }).catch(function () { /* egal */ }).then(function () { zustand = {}; speichere(); location.reload(); });
   });
 
-  /* Start: Magic-Link aus der E-Mail oder bestehende Sitzung */
+  /* Mit Google anmelden: (a) am Ende des Falls die E-Mail bestätigen, (b) später anmelden. Konto = verifizierte Google-E-Mail. */
+  $('[data-google-bestaetigen]').addEventListener('click', function () {
+    var btn = this; beschaeftigt(btn, true, 'Weiter zu Google …');
+    A.googleStart('spieler_bestaetigen', { sitzung: zustand.sitzung })
+      .catch(function (e) { fehler(A.meldung(e.code)); beschaeftigt(btn, false); });
+  });
+  $('[data-google-login]').addEventListener('click', function () {
+    var btn = this; beschaeftigt(btn, true, 'Weiter zu Google …');
+    A.turnstileStart($('[data-turnstile]'));
+    A.turnstileToken().then(function (tok) { return A.googleStart('spieler_login', { turnstile: tok }); })
+      .catch(function (e) { A.turnstileReset(); $('[data-login-status]').textContent = A.meldung(e.code); beschaeftigt(btn, false); });
+  });
+  function googleFertig(rk) {
+    var weiter = rk.fehler ? Promise.reject({ code: rk.fehler }) : A.googleAbschluss(rk).then(function (r) {
+      zustand = { fallId: r.fallId, sitzung: r.sitzung }; speichere();
+      return ladeFall();
+    }).then(function () { zeige(5); });
+    return weiter.catch(function (e) {
+      var text = A.meldung(e.code);
+      // Entwurf noch da? Dann zurück zum E-Mail-Schritt, sonst an den Anfang
+      var zurueck = zustand.sitzung ? ladeFall().then(function (f) { zeige(f.bestaetigt ? 5 : 4); }) : Promise.reject();
+      return zurueck.catch(function () { zeige(1); }).then(function () { fehler(text); });
+    });
+  }
+
+  /* Start: Rücksprung von Google, Magic-Link aus der E-Mail oder bestehende Sitzung */
   var h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('link') && h.get('e')) {
+  var gRueck = A.googleRueckkehr();
+  if (gRueck) {
+    googleFertig(gRueck);
+  } else if (h.get('link') && h.get('e')) {
     history.replaceState(null, '', location.pathname);
     var daten = { email: h.get('e'), link: h.get('link') };
     (h.get('z') === 'spieler_login' ? login(daten) : bestaetige(daten)).catch(function (e) { zeige(1); fehler(A.meldung(e.code)); });

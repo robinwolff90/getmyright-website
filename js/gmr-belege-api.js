@@ -30,6 +30,15 @@
     bereits_uebernommen: 'Diesen Fall hat inzwischen eine andere Kanzlei übernommen.',
     link_abgelaufen: 'Der Link ist abgelaufen.',
     mail_fehlgeschlagen: 'Die E-Mail konnte gerade nicht verschickt werden. Bitte versuchen Sie es später erneut.',
+    google_nicht_eingerichtet: 'Die Anmeldung mit Google ist noch nicht eingerichtet. Bitte nutze den Code per E-Mail.',
+    google_abgebrochen: 'Die Anmeldung mit Google wurde abgebrochen. Du kannst es erneut versuchen oder den Code per E-Mail nutzen.',
+    google_fehlgeschlagen: 'Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es erneut oder nutze den Code per E-Mail.',
+    google_ungueltig: 'Die Anmeldung mit Google konnte nicht bestätigt werden. Bitte starte sie noch einmal.',
+    google_abgelaufen: 'Die Anmeldung mit Google ist abgelaufen. Bitte starte sie noch einmal.',
+    google_email_unbestaetigt: 'Diese Google-Adresse ist bei Google nicht bestätigt. Bitte nutze eine bestätigte Adresse oder den Code per E-Mail.',
+    google_nicht_erreichbar: 'Google ist gerade nicht erreichbar. Bitte versuche es später erneut oder nutze den Code per E-Mail.',
+    kein_fall: 'Zu dieser Google-Adresse gehört noch kein Fall. Lege zuerst einen Fall an und bestätige am Ende deine E-Mail-Adresse.',
+    bereits_bestaetigt: 'Dieser Fall ist schon bestätigt.',
     netz: 'Keine Verbindung. Bitte prüfen Sie Ihr Netz und versuchen Sie es erneut.',
   };
   function meldung(code) { return MELDUNG[code] || 'Da ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.'; }
@@ -94,12 +103,41 @@
   }
   function turnstileReset() { if (global.turnstile && tsId !== null) try { global.turnstile.reset(tsId); } catch (e) { /* ignorieren */ } }
 
+  /* "Mit Google anmelden" (Code-Flow im Worker, Details in workers/evidence/src/google.js).
+   * Die zufällige "bindung" bleibt im Browser (sessionStorage) und wird beim Abschluss mitgeschickt: Ein untergeschobenes
+   * Ticket nützt ohne sie nichts. Zu Google geht nichts außer der Weiterleitung nach dem Klick. */
+  var BINDUNG = 'gmr-google-bindung';
+  function googleStart(zweck, opt) {
+    opt = opt || {};
+    var raw = new Uint8Array(24); (global.crypto || global.msCrypto).getRandomValues(raw);
+    var bindung = btoa(String.fromCharCode.apply(null, raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try { sessionStorage.setItem(BINDUNG, bindung); } catch (e) { var f = new Error('google_fehlgeschlagen'); f.code = 'google_fehlgeschlagen'; return Promise.reject(f); }
+    return anfrage('POST', '/api/auth/google/start', { sitzung: opt.sitzung, json: { zweck: zweck, bindung: bindung, turnstile: opt.turnstile } })
+      .then(function (r) { global.location.assign(r.url); });
+  }
+  /** Rückkehr von Google (#z=google&ticket=… oder &fehler=…): räumt die Adresszeile auf. null = kein Google-Rücksprung. */
+  function googleRueckkehr() {
+    var h = new URLSearchParams(global.location.hash.slice(1));
+    if (h.get('z') !== 'google') return null;
+    global.history.replaceState(null, '', global.location.pathname);
+    var bindung = null; try { bindung = sessionStorage.getItem(BINDUNG); sessionStorage.removeItem(BINDUNG); } catch (e) { /* ohne Speicher */ }
+    if (h.get('fehler')) return { fehler: h.get('fehler') };
+    if (!h.get('ticket') || !bindung) return { fehler: 'google_ungueltig' };
+    return { ticket: h.get('ticket'), bindung: bindung };
+  }
+  function googleAbschluss(rk, extra) {
+    var j = { ticket: rk.ticket, bindung: rk.bindung };
+    Object.keys(extra || {}).forEach(function (k) { if (extra[k] !== undefined) j[k] = extra[k]; });
+    return anfrage('POST', '/api/auth/google/abschluss', { json: j });
+  }
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function groesse(b) { return b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
 
   global.GMRBelege = {
     aktiv: !!BASIS, basis: BASIS, lokal: lokal, anfrage: anfrage, hochladen: hochladen, meldung: meldung,
-    turnstileStart: turnstileStart, turnstileToken: turnstileToken, turnstileReset: turnstileReset, esc: esc, groesse: groesse,
+    turnstileStart: turnstileStart, turnstileToken: turnstileToken, turnstileReset: turnstileReset, esc: esc,
+    googleStart: googleStart, googleRueckkehr: googleRueckkehr, googleAbschluss: googleAbschluss, groesse: groesse,
     EINWILLIGUNG_VERSION: '2026-11-27',
     SPIELART: { 'online-casino': 'Online-Casino', slots: 'Automatenspiele', sportwetten: 'Sportwetten', poker: 'Poker', sonstiges: 'Sonstiges' },
     VERLUST: { 'unter-1000': 'unter 1.000 €', '1000-5000': '1.000 – 5.000 €', '5000-10000': '5.000 – 10.000 €', '10000-25000': '10.000 – 25.000 €', '25000-50000': '25.000 – 50.000 €', '50000-100000': '50.000 – 100.000 €', 'ueber-100000': 'über 100.000 €', unbekannt: 'unbekannt' },

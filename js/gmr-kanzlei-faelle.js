@@ -37,6 +37,12 @@
     }
     $('#kf-totp').focus();
   }
+  /* Mit Google anmelden ersetzt nur den E-Mail-Code. Danach folgt wie immer der Authenticator-Code (oder ein gemerktes Gerät). */
+  $('[data-kf-google]').addEventListener('click', function () {
+    var btn = this; btn.disabled = true; fehler('');
+    A.turnstileToken().then(function (tok) { return A.googleStart('kanzlei_login', { turnstile: tok }); })
+      .catch(function (e) { A.turnstileReset(); fehler(A.meldung(e.code)); btn.disabled = false; });
+  });
   function codePruefen(daten) {
     daten.geraet = geraet();
     return A.anfrage('POST', '/api/kanzlei/login/code', { json: daten }).then(nachCode);
@@ -132,7 +138,11 @@
 
   /* Start: Magic-Link oder laufende Sitzung */
   var h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('link') && h.get('e')) {
+  var gRueck = A.googleRueckkehr();
+  if (gRueck) {
+    if (gRueck.fehler) { fehler(A.meldung(gRueck.fehler)); schritt('email'); }
+    else A.googleAbschluss(gRueck, { geraet: geraet() }).then(nachCode).catch(function (e) { fehler(A.meldung(e.code)); schritt('email'); });
+  } else if (h.get('link') && h.get('e')) {
     history.replaceState(null, '', location.pathname);
     $('#kf-email').value = h.get('e');
     codePruefen({ email: h.get('e'), link: h.get('link') }).catch(function (e) { fehler(A.meldung(e.code)); schritt('email'); });

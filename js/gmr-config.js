@@ -13,6 +13,10 @@
  *   und https://*.googletagmanager.com sowie in connect-src https://*.google-analytics.com,
  *   https://*.analytics.google.com und https://*.googletagmanager.com aufnehmen. Der bestehende
  *   Analytics-Patch muss danach auf die aktuelle CSP-Zeile neu aufgesetzt werden.
+ * HINWEIS "Mit Google anmelden" im Beleg-Worker (spieler/fall.html, kanzlei/faelle.html): läuft serverseitig im Worker
+ *   (Code-Flow mit PKCE, Client-ID/-Secret nur als Worker-Secrets). Dafür ist hier NICHTS einzutragen und die CSP
+ *   bleibt unverändert (es wird nur weitergeleitet). googleClientId/authEndpoint gehören zur älteren Browser-Vorschau
+ *   (Google Identity Services) auf den Vorschau-Login-Seiten. Siehe workers/evidence/README.md, Abschnitt Google.
  * authEndpoint: HTTPS-Endpunkt eines Backends, das das Google-ID-Token serverseitig prüft
  *   (z. B. POST { credential, role }). Ohne Backend bleibt der Google-Login eine Vorschau.
  * uploadEndpoint: HTTPS-Endpunkt für große Dateien (z. B. vorsignierte S3-/R2-URL-Ausgabe oder Backend).

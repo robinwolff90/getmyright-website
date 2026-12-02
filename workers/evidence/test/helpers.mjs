@@ -8,7 +8,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const wrangler = path.join(root, 'node_modules', '.bin', 'wrangler');
 const key = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64');
 
-export async function startLocalWorker({ port = 8799, origin = 'http://127.0.0.1:8080', kanzleien = [], rateLimits = false } = {}) {
+export async function startLocalWorker({ port = 8799, origin = 'http://127.0.0.1:8080', kanzleien = [], rateLimits = false, vars: extraVars = {} } = {}) {
   const state = path.join(root, '.test-state', String(port));
   rmSync(state, { recursive: true, force: true });
   const env = { MASTER_KEY: key(), HMAC_KEY: key() };
@@ -22,7 +22,7 @@ export async function startLocalWorker({ port = 8799, origin = 'http://127.0.0.1
   }
   const vars = {
     ...env, MAIL_MODE: 'log', DEV_EXPOSE_CODES: '1', TURNSTILE_DISABLED: '1', RATELIMIT_DISABLED: rateLimits ? '0' : '1',
-    ALLOWED_ORIGINS: origin, SITE_URL: origin,
+    ALLOWED_ORIGINS: origin, SITE_URL: origin, ...extraVars,
   };
   const args = ['dev', '--local', '--port', String(port), '--ip', '127.0.0.1', '--persist-to', state, '--show-interactive-dev-session=false'];
   for (const [k, v] of Object.entries(vars)) args.push('--var', `${k}:${v}`);
@@ -36,5 +36,5 @@ export async function startLocalWorker({ port = 8799, origin = 'http://127.0.0.1
     await new Promise((r) => setTimeout(r, 500));
     if (i === 119 || proc.exitCode !== null) { proc.kill(); throw new Error('Worker startet nicht:\n' + log); }
   }
-  return { base, origin, env, kanzleiIds: out, log: () => log, stop: () => new Promise((r) => { proc.once('exit', r); proc.kill('SIGTERM'); }) };
+  return { base, origin, env, state, kanzleiIds: out, log: () => log, stop: () => new Promise((r) => { proc.once('exit', r); proc.kill('SIGTERM'); }) };
 }

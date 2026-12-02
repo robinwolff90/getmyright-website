@@ -10,12 +10,14 @@
  *   HMAC_KEY          base64, 32 Byte – Signaturen (kurzlebige Links, Geräte), geheime Hashes
  *   TURNSTILE_SECRET  Turnstile-Secret des Widgets (unsichtbarer Modus)
  *   BREVO_API_KEY     Brevo-Key nur mit Recht "Transaktionale E-Mails" für Login-Codes
- * Vars (wrangler.toml): ALLOWED_ORIGINS, SITE_URL, MAIL_FROM, MAIL_MODE
+ *   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET  OAuth-Client "Mit Google anmelden" (leer = Google-Login aus, siehe README)
+ * Vars (wrangler.toml): ALLOWED_ORIGINS, SITE_URL, MAIL_FROM, MAIL_MODE, GOOGLE_REDIRECT_URI
  */
 import {
   encryptBlob, decryptBlob, sealText, openText, hmacHex, sign, verifySig, randomToken, randomCode6,
-  sha256Hex, base32Encode, randomBytes, verifyTotp,
+  sha256Hex, base32Encode, randomBytes, verifyTotp, timingSafeEqualStr,
 } from './crypto.js';
+import { GOOGLE, GoogleError, pkcePaar, autorisierungsUrl, codeEintauschen, jwksQuelle, pruefeIdToken } from './google.js';
 import { MAX_BYTES, ITEMS, ITEM_LABEL, sniffType, cleanName, downloadName } from './files.js';
 
 const MIN = 60 * 1000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -28,6 +30,8 @@ const TTL = {
   code: 15 * MIN,
   link: 5 * MIN,           // kurzlebiger Datei-Link (Frontend erneuert im Hintergrund)
   device: 30 * DAY,        // "Gerät 30 Tage merken"
+  oauthState: 10 * MIN,    // Google-Anmeldung: Zeit, bis der Nutzer bei Google fertig ist
+  oauthTicket: 2 * MIN,    // Einmal-Ticket zwischen Rückleitung und Abschluss im Browser
 };
 const MAX_FILES_PER_CASE = 40;
 const MAX_CODE_ATTEMPTS = 5;
@@ -312,16 +316,19 @@ async function spielerBestaetigen(env, request) {
   const b = await readJson(request);
   const email = normEmail(b.email);
   const row = await consumeCode(env, email, 'spieler_bestaetigen', b.code, b.link);
-  const caseId = row.case_id;
+  return bestaetigeFall(env, row.case_id, row.emailHash, email);
+}
+/** E-Mail eines Entwurfs als bestätigt eintragen (gemeinsam für Code/Link und "Mit Google"): Fall wird offen, Konto = E-Mail. */
+async function bestaetigeFall(env, caseId, eh, email) {
   const c = await loadCase(env, caseId);
   const t = now();
   await env.DB.batch([
     env.DB.prepare('UPDATE cases SET email_hash = ?, email_enc = ?, confirmed_at = ?, status = CASE WHEN status = \'entwurf\' THEN \'offen\' ELSE status END, updated_at = ? WHERE id = ?')
-      .bind(row.emailHash, await sealText(env, email, 'email|case|' + caseId), t, t, caseId),
+      .bind(eh, await sealText(env, email, 'email|case|' + caseId), t, t, caseId),
     env.DB.prepare('DELETE FROM sessions WHERE kind = \'spieler\' AND subject = ?').bind(c.id), // Entwurfs-Sitzung endet
   ]);
   await audit(env, 'spieler', caseId, 'email_bestaetigt', caseId);
-  const ns = await createSession(env, 'spieler', 'e:' + row.emailHash, TTL.spieler);
+  const ns = await createSession(env, 'spieler', 'e:' + eh, TTL.spieler);
   return { sitzung: ns.token, gueltigBis: ns.expiresAt, fallId: caseId };
 }
 /** Späterer Login (Fall existiert schon): immer gleiche Antwort, damit niemand E-Mails ausprobieren kann. */
@@ -361,9 +368,13 @@ async function kanzleiCodePruefen(env, request) {
   const row = await consumeCode(env, normEmail(b.email), 'kanzlei_login', b.code, b.link);
   const k = await env.DB.prepare('SELECT * FROM kanzleien WHERE email_hash = ? AND active = 1').bind(row.emailHash).first();
   if (!k) fail(403, 'kein_zugriff');
+  return kanzleiWeiter(env, k, b.geraet);
+}
+/** Nach der E-Mail-Prüfung (Code/Link oder Google): Pflicht-2FA. Nur ein gültiges Geräte-Token überspringt TOTP. */
+async function kanzleiWeiter(env, k, geraet) {
   // "Gerät 30 Tage merken": gültiges Geräte-Token ersetzt den TOTP-Schritt (nur wenn TOTP eingerichtet ist)
-  if (k.totp_confirmed && typeof b.geraet === 'string' && /^[A-Za-z0-9_-]{20,100}$/.test(b.geraet)) {
-    const d = await env.DB.prepare('SELECT * FROM devices WHERE id_hash = ?').bind(await hmacHex(env, 'dev|' + b.geraet)).first();
+  if (k.totp_confirmed && typeof geraet === 'string' && /^[A-Za-z0-9_-]{20,100}$/.test(geraet)) {
+    const d = await env.DB.prepare('SELECT * FROM devices WHERE id_hash = ?').bind(await hmacHex(env, 'dev|' + geraet)).first();
     if (d && d.kanzlei_id === k.id && d.expires_at > now()) {
       const s = await createSession(env, 'kanzlei', k.id, TTL.kanzlei);
       await audit(env, 'kanzlei', k.id, 'login_geraet');
@@ -481,6 +492,126 @@ async function abmelden(env, request) {
   return { ok: true };
 }
 
+/* ---------------- Mit Google anmelden (OpenID Connect, Code-Flow + PKCE) ----------------
+ * Ablauf: 1) Browser ruft /start (Zweck + zufällige "bindung" aus dem Browser) → URL zu Google.
+ *         2) Google leitet auf /callback zurück: state prüfen (einmalig), Code gegen ID-Token tauschen (PKCE + Secret),
+ *            Signatur/iss/aud/exp/nonce/email_verified prüfen → Einmal-Ticket, Rückleitung auf die Seite (#z=google&ticket=…).
+ *         3) Seite ruft /abschluss (Ticket + bindung): erst jetzt entsteht die Sitzung. Das Ticket nützt ohne die
+ *            bindung im Browser nichts (Schutz vor untergeschobenen Anmeldungen / Login-CSRF).
+ * Konto = verifizierte E-Mail: ein Spieler-Konto mit gleicher E-Mail wird verknüpft (kein Doppelkonto).
+ * Kanzleien: Google ersetzt nur den E-Mail-Code, die Pflicht-2FA (TOTP / Gerät merken) bleibt. */
+const GOOGLE_ZWECKE = ['spieler_login', 'spieler_bestaetigen', 'kanzlei_login'];
+const BINDUNG_RE = /^[A-Za-z0-9_-]{32,64}$/;
+const jwksQuellen = new Map();
+function googleKonfig(env, request) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) fail(503, 'google_nicht_eingerichtet');
+  const lokal = isLocal(request); // abweichende Google-Adressen nur für lokale Tests mit gemocktem Google
+  const cfg = {
+    clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET,
+    redirectUri: env.GOOGLE_REDIRECT_URI || new URL(request.url).origin + '/api/auth/google/callback',
+    authUrl: (lokal && env.GOOGLE_AUTH_URL) || GOOGLE.authUrl,
+    tokenUrl: (lokal && env.GOOGLE_TOKEN_URL) || GOOGLE.tokenUrl,
+    jwksUrl: (lokal && env.GOOGLE_JWKS_URL) || GOOGLE.jwksUrl,
+  };
+  if (!jwksQuellen.has(cfg.jwksUrl)) jwksQuellen.set(cfg.jwksUrl, jwksQuelle({ url: cfg.jwksUrl }));
+  cfg.holeSchluessel = jwksQuellen.get(cfg.jwksUrl);
+  return cfg;
+}
+async function googleStart(env, request) {
+  await rateLimit(env, request, 'auth');
+  const cfg = googleKonfig(env, request);
+  const b = await readJson(request);
+  const zweck = String(b.zweck || '');
+  if (!GOOGLE_ZWECKE.includes(zweck) || !BINDUNG_RE.test(String(b.bindung || ''))) fail(400, 'ungueltig');
+  let caseId = null;
+  if (zweck === 'spieler_bestaetigen') {
+    // "Fall zuerst, Konto später": die Entwurfs-Sitzung weist den Fall nach, Turnstile war schon beim Anlegen
+    const s = await getSession(env, request, ['spieler']);
+    if (s.subject.startsWith('e:')) fail(409, 'bereits_bestaetigt');
+    const c = await loadCase(env, s.subject);
+    if (c.confirmed_at) fail(409, 'bereits_bestaetigt');
+    caseId = c.id;
+  } else {
+    await verifyTurnstile(env, request, b.turnstile);
+  }
+  const state = randomToken(32), nonce = randomToken(32), pkce = await pkcePaar(), t = now();
+  const sh = await hmacHex(env, 'gstate|' + state);
+  await env.DB.prepare('INSERT INTO oauth_states (state_hash, nonce_enc, verifier_enc, bindung_hash, purpose, case_id, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)')
+    .bind(sh, await sealText(env, nonce, 'gnonce|' + sh), await sealText(env, pkce.verifier, 'gverifier|' + sh), await hmacHex(env, 'gbind|' + b.bindung), zweck, caseId, t, t + TTL.oauthState).run();
+  return { url: autorisierungsUrl({ endpoint: cfg.authUrl, clientId: cfg.clientId, redirectUri: cfg.redirectUri, state, nonce, challenge: pkce.challenge }) };
+}
+async function googleCallback(env, request) {
+  const site = env.SITE_URL || 'https://getmyright.de';
+  let pfad = '/spieler/fall.html';
+  const zurueck = (fehlerCode, ticket) => new Response(null, {
+    status: 302,
+    headers: { Location: `${site}${pfad}#z=google&${ticket ? 'ticket=' + ticket : 'fehler=' + encodeURIComponent(fehlerCode)}`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
+  });
+  try {
+    await rateLimit(env, request, 'auth');
+    const cfg = googleKonfig(env, request);
+    const u = new URL(request.url);
+    const state = u.searchParams.get('state') || '';
+    if (!/^[A-Za-z0-9_-]{20,100}$/.test(state)) return zurueck('google_ungueltig');
+    const sh = await hmacHex(env, 'gstate|' + state);
+    const row = await env.DB.prepare('SELECT * FROM oauth_states WHERE state_hash = ?').bind(sh).first();
+    if (!row) return zurueck('google_ungueltig');
+    if (row.purpose === 'kanzlei_login') pfad = '/kanzlei/faelle.html';
+    const del = await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash = ?').bind(sh).run(); // state gilt genau einmal
+    if (!del.meta.changes) return zurueck('google_ungueltig');
+    if (row.expires_at < now()) return zurueck('google_abgelaufen');
+    const gErr = u.searchParams.get('error');
+    if (gErr) return zurueck(gErr === 'access_denied' ? 'google_abgebrochen' : 'google_fehlgeschlagen');
+    const code = u.searchParams.get('code') || '';
+    if (!code || code.length > 2048) return zurueck('google_ungueltig');
+    const verifier = await openText(env, row.verifier_enc, 'gverifier|' + sh);
+    const nonce = await openText(env, row.nonce_enc, 'gnonce|' + sh);
+    const idToken = await codeEintauschen({ endpoint: cfg.tokenUrl, clientId: cfg.clientId, clientSecret: cfg.clientSecret, redirectUri: cfg.redirectUri, code, verifier });
+    const { email } = await pruefeIdToken(idToken, { clientId: cfg.clientId, nonce, holeSchluessel: cfg.holeSchluessel });
+    const mail = normEmail(email);
+    if (!EMAIL_RE.test(mail)) return zurueck('google_ungueltig');
+    const ticket = randomToken(32), th = await hmacHex(env, 'gticket|' + ticket), t = now();
+    await env.DB.prepare('INSERT INTO oauth_tickets (ticket_hash, purpose, email_hash, email_enc, case_id, bindung_hash, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)')
+      .bind(th, row.purpose, await emailHash(env, mail), await sealText(env, mail, 'gemail|' + th), row.case_id, row.bindung_hash, t, t + TTL.oauthTicket).run();
+    return zurueck(null, ticket);
+  } catch (e) {
+    const status = e instanceof HttpError ? e.status : (e instanceof GoogleError ? 400 : 500);
+    if (status === 500) console.error('Fehler Google-Rückleitung', e && e.message); // keine Inhalte/E-Mails loggen
+    return zurueck(e instanceof HttpError || e instanceof GoogleError ? e.code : 'serverfehler');
+  }
+}
+async function googleAbschluss(env, request) {
+  await rateLimit(env, request, 'auth');
+  const b = await readJson(request);
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(String(b.ticket || '')) || !BINDUNG_RE.test(String(b.bindung || ''))) fail(400, 'ungueltig');
+  const th = await hmacHex(env, 'gticket|' + b.ticket);
+  const row = await env.DB.prepare('SELECT * FROM oauth_tickets WHERE ticket_hash = ?').bind(th).first();
+  if (!row || row.expires_at < now()) fail(400, 'google_abgelaufen');
+  if (!timingSafeEqualStr(await hmacHex(env, 'gbind|' + b.bindung), row.bindung_hash)) fail(403, 'google_ungueltig');
+  const del = await env.DB.prepare('DELETE FROM oauth_tickets WHERE ticket_hash = ?').bind(th).run(); // Ticket gilt genau einmal
+  if (!del.meta.changes) fail(400, 'google_abgelaufen');
+
+  if (row.purpose === 'kanzlei_login') {
+    const k = await env.DB.prepare('SELECT * FROM kanzleien WHERE email_hash = ? AND active = 1').bind(row.email_hash).first();
+    if (!k) fail(403, 'kein_zugriff');
+    await audit(env, 'kanzlei', k.id, 'login_google'); // ersetzt nur den E-Mail-Code; TOTP bleibt Pflicht
+    return kanzleiWeiter(env, k, b.geraet);
+  }
+  if (row.purpose === 'spieler_bestaetigen') {
+    const c = await loadCase(env, row.case_id);
+    if (c.confirmed_at) fail(409, 'bereits_bestaetigt');
+    const out = await bestaetigeFall(env, c.id, row.email_hash, await openText(env, row.email_enc, 'gemail|' + th));
+    await audit(env, 'spieler', c.id, 'login_google', c.id);
+    return out;
+  }
+  // spieler_login: Konto = bestätigte E-Mail, gleiche Sitzung wie beim Magic-Link (verknüpft, kein Doppelkonto)
+  const has = await env.DB.prepare('SELECT id FROM cases WHERE email_hash = ? ORDER BY created_at DESC LIMIT 1').bind(row.email_hash).first();
+  if (!has) fail(404, 'kein_fall');
+  const s = await createSession(env, 'spieler', 'e:' + row.email_hash, TTL.spieler);
+  await audit(env, 'spieler', has.id, 'login_google', has.id);
+  return { sitzung: s.token, gueltigBis: s.expiresAt };
+}
+
 /* ---------------- Aufräumen (Cron) ---------------- */
 async function cleanup(env) {
   const t = now();
@@ -499,6 +630,8 @@ async function cleanup(env) {
     env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(t),
     env.DB.prepare('DELETE FROM login_codes WHERE expires_at < ?').bind(t),
     env.DB.prepare('DELETE FROM devices WHERE expires_at < ?').bind(t),
+    env.DB.prepare('DELETE FROM oauth_states WHERE expires_at < ?').bind(t),
+    env.DB.prepare('DELETE FROM oauth_tickets WHERE expires_at < ?').bind(t),
   ]);
   return { entwuerfeGeloescht: drafts.length };
 }
@@ -523,6 +656,9 @@ const ROUTES = [
   ['GET', new RegExp(`^/api/kanzlei/faelle/${UUID}$`), kanzleiFall],
   ['POST', new RegExp(`^/api/kanzlei/dateien/${UUID}/link$`), kanzleiLink],
   ['GET', new RegExp(`^/api/datei/${UUID}$`), dateiAbrufen],
+  ['POST', /^\/api\/auth\/google\/start$/, googleStart],
+  ['GET', /^\/api\/auth\/google\/callback$/, googleCallback],
+  ['POST', /^\/api\/auth\/google\/abschluss$/, googleAbschluss],
   ['POST', /^\/api\/abmelden$/, abmelden],
 ];
 
@@ -536,7 +672,7 @@ export default {
       for (const [method, re, handler] of ROUTES) {
         const m = re.exec(url.pathname);
         if (!m || method !== request.method) continue;
-        const isFile = handler === dateiAbrufen;
+        const isFile = handler === dateiAbrufen || handler === googleCallback; // Datei-Links und Rückleitung von Google sind Navigationen ohne Origin
         // Browser-Anfragen nur von getmyright.de (Datei-Links sind signiert und kommen als <img>/Download)
         if (!isFile && origin && !origins(env).includes(origin)) fail(403, 'origin');
         if (!isFile && !origin && request.method !== 'GET' && !isLocal(request)) fail(403, 'origin');

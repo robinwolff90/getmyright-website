@@ -18,3 +18,17 @@
 .qr-box img{width:200px;height:200px;image-rendering:pixelated;background:#fff;padding:8px;border:1px solid var(--linie)}
 .geheim{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;overflow-wrap:anywhere}
 .fall-tabelle td,.fall-tabelle th{vertical-align:top}
+
+/* "Mit Google anmelden" – Standard-Button nach den Google-Branding-Richtlinien (weiß, 1 px Rand, 4 px Radius, farbiges "G", 14/20 px medium).
+ * Hinweis: Google erlaubt für den Text nur "Mit Google anmelden" o. ä.; Farben und Logo nicht verändern. */
+.google-block{display:grid;gap:.5rem;justify-items:start}
+.google-knopf{display:inline-flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;min-height:44px;padding:0 12px;width:100%;max-width:22rem;
+  background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:4px;font:500 14px/20px Roboto,Arial,sans-serif;letter-spacing:.25px;cursor:pointer}
+.google-knopf svg{flex:none;width:18px;height:18px}
+.google-knopf:hover:not(:disabled){background:#f1f1f2}
+.google-knopf:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}
+.google-knopf:disabled{background:rgba(255,255,255,.38);border-color:rgba(31,31,31,.12);color:rgba(31,31,31,.38);cursor:not-allowed}
+.google-knopf:disabled svg{opacity:.38}
+.oder{display:flex;align-items:center;gap:.75rem;color:var(--tinte-2);font-size:.9rem;margin:.2rem 0}
+.oder::before,.oder::after{content:"";flex:1;border-top:1px solid var(--linie)}
+
