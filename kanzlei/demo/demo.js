@@ -5,7 +5,7 @@
     'start': { b: 'start' },
     'sp-einwilligung': { b: 'spieler', step: 1 }, 'sp-fragen': { b: 'spieler', step: 1 }, 'sp-fall': { b: 'spieler', step: 1 },
     'ka-login': { b: 'kanzlei', step: 2 }, 'ka-liste': { b: 'kanzlei', step: 2 }, 'ka-fall': { b: 'kanzlei', step: 2 },
-    'ka-daten': { b: 'kanzlei', step: 3 }, 'ka-status': { b: 'kanzlei', step: 3 },
+    'ka-daten': { b: 'kanzlei', step: 3 }, 'ka-status': { b: 'kanzlei', step: 3 }, 'ka-akte': { b: 'kanzlei', step: 3 },
     'kanaele': { b: 'kanaele' }, 'admin': { b: 'admin' }
   };
   var CASES = [
@@ -78,7 +78,8 @@
   function renderStatus() {
     var rows = CASES.filter(function (c) { return c.st === 'uebernommen' || c.st === 'angenommen' || c.st === 'abgelehnt' || (c.mein && c.st === 'zurueckgezogen' && S.log.some(function (l) { return l.id === c.id && l.title.indexOf('übernommen') > -1; })); });
     $('tab-meine').innerHTML = rows.length ? rows.map(function (c) {
-      return '<tr><td class="id">' + c.id + '</td><td>' + esc(c.anb) + '</td><td>' + esc(c.land) + '</td><td>' + badge(c.st) + '</td><td>' + (c.st === 'abgelehnt' ? '' : '<button type="button" class="btn btn--klein btn--sek" data-open="' + c.id + '">Öffnen</button>') + '</td></tr>';
+      var aktion = c.st === 'abgelehnt' ? '' : '<button type="button" class="btn btn--klein btn--sek" data-open="' + c.id + '">Öffnen</button> <button type="button" class="btn btn--klein" data-go="ka-akte">Fallakte</button>';
+      return '<tr><td class="id">' + c.id + '</td><td>' + esc(c.anb) + '</td><td>' + esc(c.land) + '</td><td>' + badge(c.st) + '</td><td>' + aktion + '</td></tr>';
     }).join('') : '<tr><td colspan="5" class="klein">Noch kein Fall übernommen. In Schritt 2 einen Fall übernehmen.</td></tr>';
     timeline($('k-zeit'), S.sel, 'kanzlei');
   }
@@ -140,8 +141,31 @@
     'reset': function () { reset(); go('start'); }
   };
 
+
+  var BELEG = {
+    konto: { titel: 'Kontoauszug_Beispiel_2021.pdf', html: '<p class="klein">Vorschau · Beispieldaten · kein echter Beleg</p><div class="beleg-vorschau"><div class="blatt"><p><strong>Beispiel-Bank</strong><br>Kontoauszug (Auszug, geschwärzt)</p><p class="klein">Zeitraum 2021 · Zahlungen an „Beispiel-Casino A“ sind markiert. Private Buchungen sind in der echten Datei vom Spieler geschwärzt.</p><p class="klein" style="margin:0">In der späteren Software öffnet sich hier die Originaldatei über einen kurzlebigen, sicheren Link.</p></div></div>' },
+    verlauf: { titel: 'Spielverlauf_Beispiel.csv', html: '<p class="klein">Vorschau · Beispieldaten · kein echter Beleg und keine Beträge</p><div class="beleg-vorschau"><table><thead><tr><th>Datum</th><th>Vorgang</th><th>Hinweis</th></tr></thead><tbody><tr><td>12.03.2021</td><td>Einzahlung</td><td>Beispielzeile, ohne Betrag</td></tr><tr><td>12.03.2021</td><td>Spielvorgang</td><td>Beispielzeile, ohne Betrag</td></tr><tr><td>18.06.2021</td><td>Auszahlung</td><td>Beispielzeile, ohne Betrag</td></tr></tbody></table></div>' },
+    oasis: { titel: 'OASIS-Auskunft_Beispiel.pdf', html: '<p class="klein">Vorschau · Beispieldaten · kein echter Beleg</p><div class="beleg-vorschau"><div class="blatt"><p><strong>OASIS-Selbstauskunft (Beispiel)</strong></p><p>Status laut Beispiel-Angabe: Sperre im abgefragten Zeitraum vorhanden.</p><p class="klein" style="margin:0">Die echte Auskunft kommt von der zuständigen Stelle. Hier ist nur die Demo-Vorschau zu sehen.</p></div></div>' },
+    bild: { titel: 'Screenshot_Beispiel.png', html: '<p class="klein">Vorschau · Beispieldaten · kein echtes Bild</p><div class="beleg-vorschau"><div class="blatt" style="min-height:10rem;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--tinte-2)">Platzhalter für einen Screenshot aus dem Kundenkonto von Beispiel-Casino A.</div></div>' }
+  };
+  function showBeleg(key) {
+    var b = BELEG[key]; if (!b) return;
+    $('b-titel').textContent = b.titel;
+    $('b-body').innerHTML = b.html;
+    $('beleg-modal').classList.add('offen');
+  }
+  function demoDownload(name) {
+    var text = 'GetMyRight-Demo – Beispieldaten, kein echter Beleg.\nDatei: ' + name + '\nDiese Datei ersetzt in der Vorschau den späteren sicheren Download.';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    a.download = name;
+    a.click();
+  }
+
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-go],[data-act],[data-open]'); if (!t) return;
+    var t = e.target.closest('[data-go],[data-act],[data-open],[data-beleg],[data-dl]'); if (!t) return;
+    if (t.hasAttribute('data-beleg')) { showBeleg(t.getAttribute('data-beleg')); return; }
+    if (t.hasAttribute('data-dl')) { demoDownload(t.getAttribute('data-dl')); return; }
     if (t.hasAttribute('data-act')) { var a = ACT[t.getAttribute('data-act')]; if (a) a(); return; }
     if (t.hasAttribute('data-open')) {
       S.sel = t.getAttribute('data-open'); var c = cs(S.sel);
@@ -155,7 +179,9 @@
   });
   $('m-ok').addEventListener('click', function () { var f = pending; closeModal(); if (f) f(); });
   $('m-abbruch').addEventListener('click', closeModal);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  function closeBeleg() { var m = $('beleg-modal'); if (m) m.classList.remove('offen'); }
+  var bz = $('b-zu'); if (bz) bz.addEventListener('click', closeBeleg);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeModal(); closeBeleg(); } });
   window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
 
   reset(); show(location.hash.slice(1));
