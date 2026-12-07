@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Demo für Kanzleien · GetMyRight (Beispieldaten)</title>
+<meta name="theme-color" content="#1F3A8A">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+<div class="demoband" role="note"><div class="wrap">
+  <span><b>DEMO</b>Beispieldaten · erfundene Fall-IDs · keine echten Personen · nichts wird gespeichert</span>
+  <span>Demo zum Pitch für Kanzleien (folgt auf Folie 3) · <a href="pitch/index.html">Pitch-Folien</a> · <a href="https://getmyright.de/kanzlei/">Zur Kanzlei-Seite</a></span>
+</div></div>
+
+<header class="kopf"><div class="wrap">
+  <a href="#start" data-go="start" aria-label="GetMyRight – Demo-Start"><img src="assets/logo.svg" alt="GetMyRight" width="218" height="36"></a>
+  <nav class="bereiche" aria-label="Bereiche der Demo">
+    <button type="button" data-go="start" data-bereich="start">Übersicht</button>
+    <button type="button" data-go="sp-einwilligung" data-bereich="spieler">Spieler-Seite</button>
+    <button type="button" data-go="ka-login" data-bereich="kanzlei">Kanzlei-Bereich</button>
+    <button type="button" class="extra" data-go="kanaele" data-bereich="kanaele">Kanäle</button>
+    <button type="button" class="extra" data-go="admin" data-bereich="admin">Betreiber-Ansicht</button>
+  </nav>
+</div></header>
+
+<div class="schritte" id="stepper" hidden><ol>
+  <li data-schritt="1"><button type="button" data-go="sp-einwilligung"><span class="nr">1</span><span><b>Betroffene legt Fall an</b><small>Einwilligung · 5 Fragen · Belege</small></span></button></li>
+  <li data-schritt="2"><button type="button" data-go="ka-login"><span class="nr">2</span><span><b>Kanzlei sichtet und wählt</b><small>2FA · pseudonymisierte Liste · Übernahme</small></span></button></li>
+  <li data-schritt="3"><button type="button" data-go="ka-daten"><span class="nr">3</span><span><b>Daten, Status, Entscheidung</b><small>Vollzugriff · Kontakt nur mit Einwilligung</small></span></button></li>
+</ol></div>
+
+<main id="inhalt">
+
+<!-- ============ START ============ -->
+<section class="screen" id="s-start" aria-labelledby="h-start">
+ <div class="bahn bahn--muster"><div class="wrap">
+  <div class="bogen">
+   <p class="absender"><img src="assets/logo-mark.svg" alt="">GetMyRight · in Gründung · Demo für Kanzleien</p>
+   <h1 id="h-start">So läuft ein Fall durch GetMyRight – zum Anklicken.</h1>
+   <p class="lead">Drei Schritte, mit Beispieldaten: Eine betroffene Person legt einen Fall an, Ihre Kanzlei sieht ihn zunächst pseudonymisiert und entscheidet selbst, ob sie ihn übernimmt. Erst danach kommen die vollständigen Angaben – Kontaktdaten nur mit gesonderter Einwilligung der Person.</p>
+  </div>
+  <div class="stepkarten">
+   <article class="karte"><img src="assets/illu-schritt-1.svg" alt="">
+    <h3><span class="n">1</span>Betroffene legt Fall an</h3>
+    <p>Einwilligung (Pflicht), fünf kurze Fragen, Belege hochladen. Es entsteht ein pseudonymisierter Fall. Die Person sieht den Status und kann den Fall jederzeit zurückziehen.</p>
+    <button type="button" class="btn" data-go="sp-einwilligung">Schritt 1 ansehen</button></article>
+   <article class="karte"><img src="assets/illu-schritt-2.svg" alt="">
+    <h3><span class="n">2</span>Kanzlei sichtet und wählt</h3>
+    <p>Anmeldung mit Zwei-Faktor-Authentifizierung, anonymisierte Fallliste (Bundesland, Verlusthöhe, Anbieter – keine Namen). Sie öffnen einen Fall und entscheiden, ihn zu übernehmen.</p>
+    <button type="button" class="btn" data-go="ka-login">Schritt 2 ansehen</button></article>
+   <article class="karte"><img src="assets/illu-schritt-3.svg" alt="">
+    <h3><span class="n">3</span>Daten, Status, Entscheidung</h3>
+    <p>Nach der Übernahme: vollständige Angaben und Belege. Kontaktdaten nur mit separater Einwilligung. Sie verfolgen den Status und nehmen das Mandat an oder lehnen ab.</p>
+    <button type="button" class="btn" data-go="ka-daten">Schritt 3 ansehen</button></article>
+  </div>
+  <div class="grid2 mt">
+   <div class="karte creme"><h3>Gut zu wissen</h3>
+    <ul class="check">
+     <li>Software-Zugang für Kanzleien – Konditionen nach der Vorschauphase.</li>
+     <li>Ihre Kanzlei prüft und entscheidet allein; Mandatsannahme und Kontaktaufnahme liegen bei Ihnen.</li>
+     <li>Kontaktdaten gehen nur nach gesonderter Einwilligung der betroffenen Person an die Kanzlei.</li></ul></div>
+   <div class="karte"><h3>Neutral eingeordnet</h3>
+    <p>GetMyRight ist keine Kanzlei und erbringt keine Rechtsberatung. Es gibt keine Erfolgsgarantie. Alle Daten in dieser Demo sind erfunden.</p>
+    <div class="knoepfe" style="margin-top:.4rem"><button type="button" class="btn btn--sek btn--klein" data-act="reset">Demo zurücksetzen</button><button type="button" class="btn btn--sek btn--klein" data-go="kanaele">Wie Betroffene uns finden</button><button type="button" class="btn btn--sek btn--klein" data-go="admin">Betreiber-Ansicht</button></div></div>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============ SPIELER 1: Einwilligung ============ -->
+<section class="screen" id="s-sp-einwilligung" aria-labelledby="h-sp1">
+ <div class="bahn"><div class="wrap">
+  <div class="kopfzeile"><div><p class="rolle">Schritt 1 · Spieler-Seite · Bildschirm 1 von 3</p><h2 id="h-sp1">Erst deine Einwilligung.</h2></div><span class="badge info">Beispieldaten</span></div>
+  <div class="grid-seite">
+   <div class="karte">
+    <h3>Kurz zur Sicherheit deiner Angaben</h3>
+    <ul class="check">
+     <li>Deine Belege werden verschlüsselt in der EU gespeichert.</li>
+     <li>Kanzleien sehen vorher nur deine fünf Antworten – ohne Namen, E-Mail oder Belege.</li>
+     <li>Kontaktdaten erhält eine Kanzlei nur mit deiner gesonderten Einwilligung.</li>
+     <li>Du kannst deine Einwilligung und deinen Fall jederzeit zurückziehen.</li></ul>
+    <label class="wahl mt"><input type="checkbox" id="chk-einw"><span>Ich willige ein, dass GetMyRight meine Antworten und Belege – auch Angaben zu meinem Spielverhalten – verarbeitet und an die Partnerkanzlei weitergibt, die meinen Fall übernimmt. <strong>(Pflichtangabe)</strong></span></label>
+    <div class="knoepfe"><button type="button" class="btn" id="btn-einw" data-go="sp-fragen" disabled>Weiter zu den Fragen</button><span class="klein" id="einw-hinweis">Ohne Einwilligung geht es nicht weiter.</span></div>
+   </div>
+   <aside class="karte creme"><h3>Warum zuerst die Einwilligung?</h3><p>Belege wie Kontoauszüge können Angaben zum Spielverhalten enthalten. Dafür braucht es eine ausdrückliche Einwilligung. Sie ist die Grundlage für alles Weitere und bleibt widerrufbar.</p><p class="klein">Hinweis: In der echten Anwendung stehen hier die vollständigen Datenschutzinformationen.</p></aside>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============ SPIELER 2: Fragen + Upload ============ -->
+<section class="screen" id="s-sp-fragen" aria-labelledby="h-sp2">
+ <div class="bahn"><div class="wrap">
+  <div class="kopfzeile"><div><p class="rolle">Schritt 1 · Spieler-Seite · Bildschirm 2 von 3</p><h2 id="h-sp2">Fünf kurze Fragen und deine Belege.</h2></div><span class="badge info">Beispieldaten</span></div>
+  <div class="grid-seite">
+   <div class="karte">
+    <h3>Deine Angaben</h3>
+    <div class="grid2">
+     <div class="feld"><label for="f1">Bei welchem Anbieter hast du gespielt?</label><input id="f1" value="Beispiel-Casino A" readonly></div>
+     <div class="feld"><label for="f2">Was hast du gespielt?</label><select id="f2" disabled><option>Online-Casino</option></select></div>
+     <div class="feld"><label for="f3">In welchem Zeitraum?</label><input id="f3" value="2019 – 2022" readonly></div>
+     <div class="feld"><label for="f4">Wie hoch schätzt du deinen Verlust ein?</label><select id="f4" disabled><option>hoch</option></select><span class="hinweis">Eine grobe Einschätzung reicht völlig (niedrig / mittel / hoch / sehr hoch).</span></div>
+     <div class="feld"><label for="f5">Wo wohnst du?</label><select id="f5" disabled><option>Nordrhein-Westfalen</option></select></div>
+    </div>
+    <h3 class="mt">Belege hochladen</h3>
+    <div class="upload"><div class="datei"><span>📄 Kontoauszug_Beispiel_2021.pdf</span><span class="badge ok">hochgeladen</span></div><div class="datei"><span>📄 Spielverlauf_Beispiel.csv</span><span class="badge ok">hochgeladen</span></div><div class="datei"><span>🖼 Screenshot_Beispiel.png</span><span class="badge ok">hochgeladen</span></div></div>
+    <p class="klein mt">Du kannst auch ohne Belege weitergehen und sie später nachreichen.</p>
+    <div class="knoepfe"><button type="button" class="btn" data-act="fall-anlegen">Fall anlegen</button><button type="button" class="btn btn--sek" data-go="sp-einwilligung">Zurück</button></div>
+   </div>
+   <aside class="karte creme"><h3>Was Kanzleien später sehen</h3><p>Zunächst nur: Anbieter, Spielart, Zeitraum, Verlusthöhe und Bundesland – pseudonymisiert unter einer Fall-ID. Keine Namen, keine E-Mail, keine Belege.</p><p class="klein">Alle Eingaben in der Demo sind vorausgefüllt.</p></aside>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============ SPIELER 3: Fall + Status ============ -->
+<section class="screen" id="s-sp-fall" aria-labelledby="h-sp3">
+ <div class="bahn"><div class="wrap">
+  <div class="kopfzeile"><div><p class="rolle">Schritt 1 · Spieler-Seite · Bildschirm 3 von 3</p><h2 id="h-sp3">Mein Fall</h2><p class="klein" style="margin:0">Angemeldet per E-Mail-Code · b***@beispiel.invalid</p></div><span class="badge grau">Fall-ID GMR-1042</span></div>
+  <div class="grid-seite">
+   <div>
+    <div class="karte"><div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center"><h3 style="margin:0">Status</h3><span id="sp-badge" class="badge info">–</span></div>
+     <p id="sp-statustext" class="mt" style="margin-bottom:.4rem"></p>
+     <dl class="daten mt"><dt>Anbieter</dt><dd>Beispiel-Casino A</dd><dt>Bundesland</dt><dd>Nordrhein-Westfalen</dd><dt>Verlusthöhe (Einschätzung)</dt><dd>hoch</dd></dl></div>
+    <div class="karte mt" id="sp-anfrage" hidden><h3>Eine Kanzlei bittet um deine Kontaktdaten</h3><p>Die Kanzlei hat deinen Fall übernommen und möchte dich kontaktieren. Deine Kontaktdaten gehen nur weiter, wenn du hier ausdrücklich zustimmst. Das ist unabhängig von deiner ersten Einwilligung.</p><div class="knoepfe"><button type="button" class="btn" data-act="kontakt-ja">Kontaktdaten freigeben</button><button type="button" class="btn btn--sek" data-act="kontakt-nein">Nicht freigeben</button></div></div>
+    <div class="karte mt"><h3>Verlauf</h3><ol class="zeit" id="sp-zeit"></ol></div>
+   </div>
+   <aside>
+    <div class="karte"><h3>Fall zurückziehen</h3><p>Du kannst deinen Fall jederzeit zurückziehen. Er wird dann aus der Kanzlei-Liste entfernt.</p><button type="button" class="btn btn--gefahr" data-act="zurueckziehen-frage" id="btn-zurueck">Fall zurückziehen</button></div>
+    <div class="knoepfe"><button type="button" class="btn" data-go="ka-login">Weiter zu Schritt 2 – Kanzlei</button></div>
+   </aside>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============ KANZLEI 1: Login ============ -->
+<section class="screen" id="s-ka-login" aria-labelledby="h-k1">
+ <div class="bahn bahn--muster"><div class="wrap">
+  <div class="kopfzeile"><div><p class="rolle">Schritt 2 · Kanzlei-Bereich · Bildschirm 1 von 3</p><h2 id="h-k1">Anmeldung mit Zwei-Faktor-Authentifizierung</h2></div><span class="badge info">Beispieldaten</span></div>
+  <div class="grid-seite">
+   <div class="karte" style="max-width:34rem">
+    <div id="login-1"><h3>Anmelden</h3>
+     <div class="feld"><label for="l-mail">E-Mail-Adresse der Kanzlei</label><input id="l-mail" value="anwalt@beispiel-kanzlei.invalid" readonly></div>
+     <div class="feld"><label for="l-pw">Passwort</label><input id="l-pw" type="password" value="beispielpasswort" readonly></div>
+     <button type="button" class="btn" data-act="login-1">Anmelden</button></div>
+    <div id="login-2" hidden><h3>Zweiter Faktor</h3><p>Gib den 6-stelligen Code aus deiner Authenticator-App ein.</p>
+     <div class="feld"><label for="l-code">6-stelliger Code</label><input id="l-code" value="123 456" readonly style="letter-spacing:.35em;font-size:1.3rem;max-width:12rem;text-align:center"></div>
+     <button type="button" class="btn" data-act="login-2">Bestätigen</button></div>
+   </div>
+   <aside class="karte creme"><h3>Sicherer Zugang</h3><ul class="check"><li>2FA ist für Kanzleien verpflichtend (Authenticator-App empfohlen).</li><li>Kanzleien registrieren sich nicht selbst über Google.</li><li>Zugang nur für verifizierte Partnerkanzleien.</li></ul><p class="klein">In der Demo sind Zugangsdaten und Code vorausgefüllt.</p></aside>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============ KANZLEI 2: Liste ============ -->
+<section class="screen" id="s-ka-liste" aria-labelledby="h-k2">
+ <div class="bahn"><div class="wrap">
+  <div class="kopfzeile"><div><p class="rolle">Schritt 2 · Kanzlei-Bereich · Bildschirm 2 von 3</p><h2 id="h-k2">Fallliste – pseudonymisiert</h2><p class="klein" style="margin:0">Beispiel-Kanzlei · Demo-Nutzer · 2FA aktiv</p></div><span class="badge info">Beispieldaten · <span id="anz-faelle">8</span> Fälle</span></div>
+  <div class="hinweisbox">Vorab sehen Sie nur Anbieter, Bundesland, Verlusthöhe und die vom Betreiber freigegebenen Felder – <strong>keine Namen, Kontaktdaten oder Unterlagen</strong>. Die übrigen Angaben sind geschwärzt.</div>
+  <div class="tabrahmen mt"><table id="tab-liste"><thead></thead><tbody></tbody></table></div>
+  <p class="klein mt">Die Zeile „Ihr Demo-Fall“ ist der Fall, den die Person in Schritt 1 angelegt hat. Welche Felder Kanzleien vorab sehen, stellt der Betreiber ein (<a href="#admin" data-go="admin">Betreiber-Ansicht</a>).</p>
+ </div></div>
+</section>
+
+<!-- ============ KANZLEI 3: Fall (pseudonymisiert) ============ -->
+<section class="screen" id="s-ka-fall" aria-labelledby="h-k3">
+ <div class="bahn"><div class="wrap">
+  <div class="kopfzeile"><div><p class="rolle">Schritt 2 · Kanzlei-Bereich · Bildschirm 3 von 3</p><h2 id="h-k3">Fall <span class="fid">GMR-1042</span> – vor der Übernahme</h2></div><span class="badge info">Beispieldaten</span></div>
+  <div class="grid-seite">
+   <div class="karte"><h3>Pseudonymisierte Angaben</h3>
+    <dl class="daten" id="fall-vorab"></dl>
+    <div class="gesperrt mt"><strong>Name, Kontaktdaten, Belege:</strong> <span class="geschwaerzt">xxxxxxxxxxxxxxxxxx</span><br><span class="klein">Erst nach der Übernahme sichtbar – Kontaktdaten nur mit gesonderter Einwilligung der Person.</span></div>
+   </div>
+   <aside>
+    <div class="karte kobalt"><h3>Übernehmen?</h3><p>Sie entscheiden selbst, ob Ihre Kanzlei den Fall übernimmt. Danach sehen Sie die vollständigen Angaben und Belege. Für andere Kanzleien ist der Fall dann in Bearbeitung.</p><button type="button" class="btn" style="background:#fff;color:var(--kobalt);border-color:#fff" data-act="uebernehmen">Fall übernehmen</button></div>
+    <div class="knoepfe"><button type="button" class="btn btn--sek" data-go="ka-liste">Zurück zur Liste</button></div>
+   </aside>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============ KANZLEI 4: Vollzugriff ============ -->
+<section class="screen" id="s-ka-daten" aria-labelledby="h-k4">
+ <div class="bahn bahn--hell"><div class="wrap">
+  <div class="kopfzeile"><div><p class="rolle">Schritt 3 · Kanzlei-Bereich · Bildschirm 1 von 2</p><h2 id="h-k4">Fall <span class="fid">GMR-1042</span> – nach der Übernahme</h2></div><span id="k4-badge" class="badge ok">übernommen</span></div>
+  <div class="grid-seite">
+   <div>
+    <div class="karte"><h3>Vollständige Angaben</h3>
+     <dl class="daten" id="fall-voll"></dl></div>
+    <div class="karte mt"><h3>Belege</h3>
+     <div class="datei"><span>📄 Kontoauszug_Beispiel_2021.pdf</span><span class="klein">Beispiel-Datei</span></div>
+     <div class="datei"><span>📄 Spielverlauf_Beispiel.csv</span><span class="klein">Beispiel-Datei</span></div>
+     <div class="datei"><span>🖼 Screenshot_Beispiel.png</span><span class="klein">Beispiel-Datei</span></div></div>
+   </div>
+   <aside>
+    <div class="karte"><h3>Kontaktdaten</h3>
+     <div id="kontakt-box"></div></div>
+    <div class="karte mt"><h3>Ihre Entscheidung</h3>
+     <p class="klein">Mandat annehmen setzt voraus, dass die Person der Weitergabe ihrer Kontaktdaten zugestimmt hat. Ablehnen geht jederzeit und ohne Begründung.</p>
+     <div class="knoepfe" style="margin-top:.4rem"><button type="button" class="btn" id="btn-annehmen" data-act="annehmen" disabled>Mandat annehmen</button><button type="button" class="btn btn--gefahr" data-act="ablehnen-frage" id="btn-ablehnen">Ablehnen</button></div>
+     <p class="klein mt" style="margin-bottom:0">Ablehnen erfordert keine Begründung. Der Fall geht zurück in den Pool – für Ihre Kanzlei bleibt er ausgeschlossen.</p></div>
+   </aside>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============ KANZLEI 5: Status ============ -->
+<section class="screen" id="s-ka-status" aria-labelledby="h-k5">
+ <div class="bahn bahn--hell"><div class="wrap">
+  <div class="kopfzeile"><div><p class="rolle">Schritt 3 · Kanzlei-Bereich · Bildschirm 2 von 2</p><h2 id="h-k5">Dashboard – meine Fälle und Status</h2><p class="klein" style="margin:0">Beispiel-Kanzlei · Demo-Nutzer</p></div><span class="badge info">Beispieldaten</span></div>
+  <div class="grid-seite">
+   <div>
+    <div class="tabrahmen"><table><thead><tr><th>Fall-ID</th><th>Anbieter</th><th>Bundesland</th><th>Status</th><th></th></tr></thead><tbody id="tab-meine"></tbody></table></div>
+    <div class="karte mt"><h3>Verlauf des Falls</h3><ol class="zeit" id="k-zeit"></ol></div>
+   </div>
+   <aside>
+    <div class="karte creme"><h3>Wie es weitergeht</h3><ul class="check"><li><strong>Mandat angenommen:</strong> Das Mandatsverhältnis besteht allein zwischen der Person und Ihrer Kanzlei.</li><li><strong>Abgelehnt:</strong> Der Fall kehrt in den Pool zurück und bleibt für Ihre Kanzlei ausgeschlossen.</li></ul></div>
+    <div class="knoepfe"><button type="button" class="btn btn--sek" data-go="ka-liste">Zur Fallliste</button><button type="button" class="btn btn--sek" data-act="reset">Demo zurücksetzen</button></div>
+   </aside>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============ KANÄLE ============ -->
+<section class="screen" id="s-kanaele" aria-labelledby="h-kan">
+ <div class="bahn bahn--muster"><div class="wrap">
+  <div class="bogen">
+   <p class="absender"><img src="assets/logo-mark.svg" alt="">Zusatz · Wie Betroffene GetMyRight finden</p>
+   <h1 id="h-kan">Aufklärung dort, wo Betroffene sind.</h1>
+   <p class="lead">GetMyRight informiert Betroffene über ihre Möglichkeiten und bietet einen strukturierten Weg, ihre Angaben und Belege zu ordnen. Die Kanäle dienen der Aufklärung der Betroffenen – nicht der Mandatsbeschaffung für einzelne Kanzleien.</p>
+  </div>
+  <h2 class="mt2">Kanäle, die es schon gibt</h2>
+  <div class="grid3">
+   <article class="karte"><span class="badge ok">besteht</span><h3 style="margin-top:.8rem">TikTok</h3><p>Kurze Aufklärungsvideos: Welche Rechte können Betroffene haben, wie ordnet man Unterlagen?</p><p class="klein" style="margin:0">@www.getmyright.de</p></article>
+   <article class="karte"><span class="badge ok">besteht</span><h3 style="margin-top:.8rem">YouTube</h3><p>Ausführlichere Erklärungen zur Orientierung, Schritt für Schritt.</p><p class="klein" style="margin:0">GetMyRight / rightrescue</p></article>
+   <article class="karte"><span class="badge ok">besteht</span><h3 style="margin-top:.8rem">Website mit Selbstcheck</h3><p>getmyright.de erklärt die Schritte, bietet einen Selbstcheck und den Fall-Assistenten (Fragen, sicherer Beleg-Upload).</p><p class="klein" style="margin:0">getmyright.de</p></article>
+  </div>
+  <h2 class="mt2">Im Aufbau</h2>
+  <div class="grid2">
+   <article class="karte creme"><span class="badge warn">im Aufbau</span><h3 style="margin-top:.8rem">Instagram</h3><p style="margin:0">Aufklärende Beiträge und Kurzvideos für Betroffene, wie auf den bestehenden Kanälen.</p></article>
+   <article class="karte creme"><span class="badge warn">im Aufbau</span><h3 style="margin-top:.8rem">Facebook</h3><p style="margin:0">Informationsbeiträge mit Verweis auf Selbstcheck und Website.</p></article>
+  </div>
+  <div class="karte mt2">
+   <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center"><h3 style="margin:0">Telegram – grober Plan</h3><span class="badge warn">Grober Plan, im Aufbau · noch nicht live</span></div>
+   <p class="mt">Telegram ist als ergänzender Kanal geplant – ausschließlich auf Initiative der Betroffenen („Inbound“):</p>
+   <div class="grid2">
+    <div><h3>Das ist vorgesehen</h3><ul class="check">
+     <li>Betroffene starten den Bot selbst, über Links aus TikTok, YouTube oder von der Website.</li>
+     <li>Der Bot erklärt Rechte und Möglichkeiten in einfachen Worten.</li>
+     <li>Der Bot führt den Selbstcheck und die fünf Fragen durch.</li>
+     <li>Für Belege übergibt er an den sicheren Upload auf getmyright.de.</li>
+     <li>Im eigenen Telegram-Kanal von GetMyRight erscheinen Aufklärungsinhalte.</li></ul></div>
+    <div><h3>Das ist ausdrücklich nicht vorgesehen</h3><ul class="check" style="--x:1">
+     <li>Keine ungebetenen Direktnachrichten.</li>
+     <li>Kein Auslesen („Scraping“) fremder Gruppen.</li>
+     <li>Keine automatisierte Suche nach Spielerinnen und Spielern.</li></ul>
+     <p class="klein mt">Auch hier gilt: Aufklärung. Betroffene entscheiden selbst, ob sie weitermachen und einwilligen.</p></div>
+   </div>
+  </div>
+  <div class="karte mt"><h3>Einordnung</h3><ul class="check"><li>Neutrale Information für Betroffene (Aufklärung) – keine Rechtsberatung.</li><li>Kanzleien wählen Fälle in der Software selbst aus; es gibt keine Zusage zu Fallzahlen oder Mandaten.</li></ul></div>
+  <div class="knoepfe"><button type="button" class="btn" data-go="start">Zur Übersicht</button><button type="button" class="btn btn--sek" data-go="sp-einwilligung">Weiter zu Schritt 1</button></div>
+ </div></div>
+</section>
+
+<!-- ============ ADMIN ============ -->
+<section class="screen" id="s-admin" aria-labelledby="h-ad">
+ <div class="bahn"><div class="wrap">
+  <div class="kopfzeile"><div><p class="rolle">Zusatz · Betreiber-Ansicht (nur GetMyRight)</p><h2 id="h-ad">Fallübersicht und sichtbare Felder</h2></div><span class="badge info">Beispieldaten</span></div>
+  <div class="tabrahmen"><table><thead><tr><th>Fall-ID</th><th>Status</th><th>Übernommen von</th><th>Ausgeschlossene Kanzleien</th><th>Erfasst am</th></tr></thead><tbody>
+   <tr><td class="id">GMR-1047</td><td><span class="badge ok">offen</span></td><td>–</td><td>–</td><td>06.12.2026</td></tr>
+   <tr><td class="id">GMR-1043</td><td><span class="badge info">in Bearbeitung</span></td><td>Beispiel-Kanzlei B</td><td>–</td><td>05.12.2026</td></tr>
+   <tr><td class="id">GMR-1055</td><td><span class="badge err">in Bearbeitung · seit 4 Tagen keine Rückmeldung</span></td><td>Beispiel-Kanzlei C</td><td>–</td><td>02.12.2026</td></tr>
+   <tr><td class="id">GMR-1058</td><td><span class="badge warn">offen (zuvor abgelehnt)</span></td><td>–</td><td>Beispiel-Kanzlei B</td><td>03.12.2026</td></tr>
+  </tbody></table></div>
+  <div class="grid2 mt2">
+   <div class="karte"><h3>Sichtbare Zusatzfelder</h3><p class="klein">Welche Felder Kanzleien vor der Übernahme zusätzlich sehen. Probieren Sie es aus – die Fallliste passt sich an.</p>
+    <label class="wahl"><input type="checkbox" checked disabled><span>Anbieter, Bundesland, Verlusthöhe <em class="klein">(immer sichtbar)</em></span></label>
+    <label class="wahl"><input type="checkbox" data-feld="spielart" checked><span>Spielart</span></label>
+    <label class="wahl"><input type="checkbox" data-feld="zeitraum" checked><span>Ungefährer Zeitraum</span></label>
+    <label class="wahl"><input type="checkbox" data-feld="lizenz"><span>Lizenzsitz des Anbieters</span></label>
+    <label class="wahl"><input type="checkbox" disabled><span>OASIS-Sperre <em class="klein">(nur mit gesonderter Einwilligung der Person)</em></span></label></div>
+   <div class="karte"><h3>Partnerkanzleien</h3><div class="tabrahmen" style="box-shadow:none"><table><thead><tr><th>Kanzlei</th><th>Zugang</th><th>Status</th></tr></thead><tbody>
+     <tr><td>Beispiel-Kanzlei A</td><td>Software-Zugang (Vorschau)</td><td><span class="badge ok">aktiv · 2FA</span></td></tr>
+     <tr><td>Beispiel-Kanzlei B</td><td>Software-Zugang (Vorschau)</td><td><span class="badge ok">aktiv · 2FA</span></td></tr></tbody></table></div>
+    <p class="klein mt" style="margin-bottom:0">Konditionen für den Software-Zugang nach der Vorschauphase.</p></div>
+  </div>
+ </div></div>
+</section>
+
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-titel"><div class="karte">
+  <h3 id="m-titel"></h3><p id="m-text"></p>
+  <div class="knoepfe"><button type="button" class="btn" id="m-ok">Bestätigen</button><button type="button" class="btn btn--sek" id="m-abbruch">Abbrechen</button></div>
+</div></div>
+
+<footer class="fuss"><div class="wrap">
+  <span style="display:flex;align-items:center;gap:1rem"><img src="assets/logo-negativ.svg" alt="GetMyRight" width="170" height="28"><span>GetMyRight · in Gründung · Demo mit Beispieldaten</span></span>
+  <span>Keine Rechtsberatung · keine Erfolgsgarantie · Demo nach dem Pitch für Kanzleien</span>
+</div></footer>
+
+<script src="demo.js"></script>
+</body>
+</html>
