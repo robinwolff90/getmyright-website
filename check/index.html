@@ -34,6 +34,8 @@
 <link rel="stylesheet" href="../css/site.css">
 <style>
 .ck-hinweis[hidden]{display:none}
+.ck-badge{margin:1rem 0 0}
+.ck-badge img{display:block;width:220px;max-width:100%;height:auto}
 .ck-teilen{display:grid;grid-template-columns:1fr;gap:.6rem;margin-top:1rem}
 .ck-teilen .btn{width:100%}
 @media (min-width:560px){.ck-teilen{grid-template-columns:1fr 1fr}}
@@ -86,9 +88,10 @@
 </fieldset>
 
 <fieldset class="einwilligung"><legend class="sr">Einwilligung</legend>
-<label class="wahl"><input type="checkbox" name="einwilligung" value="1" required> <span>Ich bin einverstanden, dass GetMyRight meine Angaben aus diesem Check speichert und mich per E-Mail oder Telefon zu meiner Anfrage kontaktiert. Die <a href="../datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a> habe ich gelesen. <span class="pflicht">*</span></span></label>
+<label class="wahl"><input type="checkbox" name="einwilligung" value="1" required> <span>Ich bin einverstanden, dass GetMyRight meine Angaben aus diesem Check speichert und mich per E-Mail oder Telefon zu meiner Anfrage kontaktiert. Die <a href="../datenschutz.html#check" target="_blank" rel="noopener">Datenschutzerklärung</a> habe ich gelesen. <span class="pflicht">*</span></span></label>
 <label class="wahl"><input type="checkbox" name="einwilligung_art9" value="1" required> <span>Ich willige ausdrücklich ein, dass dafür auch meine Antworten zu OASIS-Sperre, Verlusthöhe und finanzieller Situation verarbeitet werden (Art. 9 Abs. 2 lit. a DSGVO). <span class="pflicht">*</span></span></label>
-<p class="small">Gespeichert werden nur deine Antworten und Kontaktdaten aus diesem Formular, auf Servern von Cloudflare mit Datenhaltung in der EU, und nach spätestens 180 Tagen gelöscht. Eine Weitergabe an eine Partnerkanzlei erfolgt nur, wenn du dem vorher gesondert zustimmst. Du kannst deine Einwilligung jederzeit per E-Mail an <a href="mailto:info@getmyright.de">info@getmyright.de</a> widerrufen.</p>
+<p class="small">Gespeichert werden nur deine Antworten (auch zu OASIS-Sperre, Verlusthöhe und finanzieller Situation), dein Vorname, deine E-Mail-Adresse, optional deine Telefonnummer und deine Einwilligung. Sie liegen in einer Datenbank von Cloudflare mit Datenhaltung in der EU und werden nach spätestens 180 Tagen gelöscht. IP-Adresse und Browserkennung werden dabei nicht gespeichert. Eine Weitergabe an eine Partnerkanzlei erfolgt nur, wenn du dem vorher gesondert zustimmst. Du kannst deine Einwilligung jederzeit per E-Mail an <a href="mailto:info@getmyright.de">info@getmyright.de</a> widerrufen. <a href="../datenschutz.html#check" target="_blank" rel="noopener">Details in der Datenschutzerklärung</a>.</p>
+<p class="ck-badge"><a href="../datenschutz.html#check" target="_blank" rel="noopener"><picture><source srcset="../assets/images/badges/datenschutz-eu.svg" type="image/svg+xml"><img src="../assets/images/badges/datenschutz-eu.png" alt="Datenschutz nach DSGVO – Daten in der EU" width="220" height="69" loading="lazy"></picture></a></p>
 </fieldset>
 
 <div class="knoepfe"><button type="submit" class="btn btn--voll">Jetzt kostenlos prüfen</button></div>
