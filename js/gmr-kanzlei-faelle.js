@@ -125,7 +125,7 @@
     if (!t) return;
     if (t.hasAttribute('data-kf-uebernehmen')) {
       var id = t.getAttribute('data-kf-uebernehmen');
-      if (!window.confirm('Fall ' + id.slice(0, 8) + ' exklusiv für Ihre Kanzlei übernehmen? Danach sehen Sie die Belege, andere Kanzleien sehen den Fall nicht mehr.')) return;
+      if (!window.confirm('Fall ' + id.slice(0, 8) + ' für Ihre Kanzlei übernehmen? Danach sehen Sie die Belege, andere Kanzleien sehen den Fall nicht mehr.')) return;
       api('POST', '/api/kanzlei/faelle/' + id + '/uebernehmen').then(function () { return oeffne(id); }).catch(function (e) { fehler(A.meldung(e.code)); liste(); });
     } else if (t.hasAttribute('data-kf-oeffnen')) oeffne(t.getAttribute('data-kf-oeffnen'));
     else if (t.hasAttribute('data-kf-zurueck')) liste();
