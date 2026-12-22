@@ -1,0 +1,31 @@
+# GetMyRight Fragebogen-Worker (getmyright.de/check)
+name = "gmr-check"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+routes = [ { pattern = "getmyright.de/api/check*", zone_name = "getmyright.de" } ]
+
+[vars]
+RETENTION_DAYS = "180"
+NOTIFY_TO = "info@getmyright.de"
+
+# D1 mit Zuständigkeit EU:  npx wrangler d1 create gmr-check --jurisdiction eu
+[[d1_databases]]
+binding = "DB"
+database_name = "gmr-check"
+database_id = "36f3aec5-5172-4fc5-a166-a5157cb030ed"
+
+[[ratelimits]]
+name = "RL_IP"
+namespace_id = "1301"
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
+[triggers]
+crons = ["23 3 * * *"]
+
+# Optional (erst nach Einrichtung von Cloudflare Email Sending für getmyright.de und Verifizierung von info@getmyright.de):
+# [[send_email]]
+# name = "MAIL"
