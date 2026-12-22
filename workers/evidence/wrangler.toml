@@ -11,7 +11,7 @@ MAIL_FROM = "info@getmyright.de"
 MAIL_MODE = "brevo"
 # "Mit Google anmelden": Rückleitungs-Adresse, muss exakt in der Google Cloud Console eingetragen sein (README, Abschnitt Google).
 # Leer = <Worker-Adresse>/api/auth/google/callback. Ohne GOOGLE_CLIENT_ID/-SECRET (Secrets) bleibt der Google-Login aus.
-GOOGLE_REDIRECT_URI = ""
+GOOGLE_REDIRECT_URI = "https://api.getmyright.de/api/auth/google/callback"
 
 # Dateispeicher: R2 mit Zuständigkeit EU (Daten bleiben in der EU, nicht öffentlich, kein r2.dev-Link).
 # Anlage: npx wrangler r2 bucket create gmr-belege --jurisdiction eu
@@ -26,7 +26,7 @@ jurisdiction = "eu"
 [[d1_databases]]
 binding = "DB"
 database_name = "gmr-belege"
-database_id = "00000000-0000-0000-0000-000000000000" # nach Anlage eintragen
+database_id = "a1c2260d-e643-45c6-80e4-7a41c2c9ea87"
 
 [[ratelimits]]
 name = "RL_AUTH"
