@@ -80,11 +80,14 @@
   }
 
   /* Turnstile im unsichtbaren Modus ("interaction-only": nur bei Verdacht sichtbar). */
-  var tsId = null;
+  var tsId = null, tsLaedt = false;
   function turnstileStart(box) {
-    if (lokal || !CFG.turnstileSiteKey || !box || tsId !== null) return;
-    var render = function () { if (global.turnstile && tsId === null) tsId = global.turnstile.render(box, { sitekey: CFG.turnstileSiteKey, language: 'de', appearance: 'interaction-only' }); };
+    var tsKey = CFG.evidenceTurnstileSiteKey || CFG.turnstileSiteKey;
+    if (lokal || !tsKey || !box || tsId !== null) return;
+    var render = function () { if (global.turnstile && tsId === null) tsId = global.turnstile.render(box, { sitekey: tsKey, language: 'de', appearance: 'interaction-only' }); };
     if (global.turnstile) return render();
+    if (tsLaedt) return;
+    tsLaedt = true;
     var sc = document.createElement('script');
     sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     sc.async = true; sc.onload = render;

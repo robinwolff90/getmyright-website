@@ -35,7 +35,7 @@ window.GMR_CONFIG = {
   /* Beleg-Upload Phase 1 (Worker /workers/evidence/, R2 + D1 in der EU). Leer = /spieler/fall.html und
    * /kanzlei/faelle.html zeigen "Noch nicht freigeschaltet" und übertragen nichts. Erst nach Deploy-Freigabe eintragen,
    * z. B. "https://gmr-evidence.getmyright.workers.dev". Lokal (localhost) wird automatisch http://127.0.0.1:8787 genutzt. */
-  evidenceEndpoint: "",
+  evidenceEndpoint: "https://api.getmyright.de",
   maxUploadMb: 250,
   contactEmail: "info@getmyright.de",
   /* Warteliste: Anmeldungen gehen an den eigenen Cloudflare-Worker (Missbrauchsschutz: Rate-Limit, Honeypot,
@@ -45,5 +45,7 @@ window.GMR_CONFIG = {
   /* Cloudflare-Turnstile-Sitekey (öffentlich). Leer = kein Captcha-Widget; Worker prüft dann nur Rate-Limit/Honeypot/Zeitfalle.
    * Wird ein Sitekey eingetragen, muss im Worker das Secret TURNSTILE_SECRET gesetzt sein. */
   turnstileSiteKey: "0x4AAAAAAGPye6TxIoHDjaBM",
+  /* Separater unsichtbarer Turnstile-Sitekey für Registrierung, Belege & Kanzlei ("GetMyRight Registrierung & Belege"). */
+  evidenceTurnstileSiteKey: "0x4AAAAAAG8F9fsMnaeCX6RU",
   minFillMs: 3000
 };
